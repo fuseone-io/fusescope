@@ -1,0 +1,161 @@
+{
+  "xcode": [
+    "Xcode 16.4",
+    "Build version 16F6"
+  ],
+  "fixtures": [
+    {
+      "fixture": "macos-probe",
+      "architectures": {
+        "x86_64": "39D17D08-BF10-36FF-B4DE-5BA8A88CD308",
+        "arm64": "F1BEF3A4-A9EA-386E-A75F-8C44F933DF08"
+      },
+      "slide": "0x92c000",
+      "measured_runtime_pc": true,
+      "linkage_name": "_dsym_probe",
+      "dsym_sha256": "62cb7e94cd5862c3d04e2546028d3fe926a3f69f3864c2d31c146d168424ad31",
+      "inspection": {
+        "Format": "macho",
+        "Arch": "arm64",
+        "Identity": "f1bef3a4a9ea386ea75f8c44f933df08",
+        "LookupAddress": 4294968472,
+        "Function": "dsym_probe",
+        "File": "dsym.cpp",
+        "Line": 5,
+        "Functions": 2,
+        "Lines": 9,
+        "IndexJSONBytes": 713,
+        "FileBytes": 14538,
+        "InspectNs": 506791,
+        "AllocatedBytes": 92552
+      }
+    },
+    {
+      "fixture": "macos-probe",
+      "architectures": {
+        "x86_64": "39D17D08-BF10-36FF-B4DE-5BA8A88CD308",
+        "arm64": "F1BEF3A4-A9EA-386E-A75F-8C44F933DF08"
+      },
+      "slide": "0x92c000",
+      "measured_runtime_pc": false,
+      "linkage_name": "_dsym_probe",
+      "dsym_sha256": "aca9fee16b28e3f23af6ad92a11d6cffd07a005f9364d76f37c9d774ded50156",
+      "inspection": {
+        "Format": "macho",
+        "Arch": "x86_64",
+        "Identity": "39d17d08bf1036ffb4de5ba8a88cd308",
+        "LookupAddress": 4294968496,
+        "Function": "dsym_probe",
+        "File": "dsym.cpp",
+        "Line": 4,
+        "Functions": 2,
+        "Lines": 9,
+        "IndexJSONBytes": 713,
+        "FileBytes": 14469,
+        "InspectNs": 227125,
+        "AllocatedBytes": 92704
+      }
+    },
+    {
+      "fixture": "ios-simulator-probe",
+      "architectures": {
+        "arm64": "0FBD7FB7-3709-3529-8653-BBA747F78509"
+      },
+      "slide": "0x92c000",
+      "measured_runtime_pc": false,
+      "linkage_name": "_dsym_probe",
+      "dsym_sha256": "94a7737a966229c8ba67fb8785ff42d387369104241321ef33fb259c9656f47b",
+      "inspection": {
+        "Format": "macho",
+        "Arch": "arm64",
+        "Identity": "0fbd7fb7370935298653bba747f78509",
+        "LookupAddress": 4294968488,
+        "Function": "dsym_probe",
+        "File": "dsym.cpp",
+        "Line": 5,
+        "Functions": 2,
+        "Lines": 9,
+        "IndexJSONBytes": 713,
+        "FileBytes": 14709,
+        "InspectNs": 428875,
+        "AllocatedBytes": 93216
+      }
+    },
+    {
+      "fixture": "macos-large-probe",
+      "architectures": {
+        "arm64": "1462605D-18F8-3479-AC83-1D5BC921A0C0"
+      },
+      "slide": "0x92c000",
+      "measured_runtime_pc": false,
+      "linkage_name": "_dsym_probe",
+      "dsym_sha256": "c6dc2469d6f702d930c8b61f70790d7a1d7198f5e48f0202f8459c69d738b4e3",
+      "inspection": {
+        "Format": "macho",
+        "Arch": "arm64",
+        "Identity": "1462605d18f83479ac831d5bc921a0c0",
+        "LookupAddress": 4294968472,
+        "Function": "dsym_probe",
+        "File": "dsym.cpp",
+        "Line": 5,
+        "Functions": 10003,
+        "Lines": 20011,
+        "IndexJSONBytes": 2049791,
+        "FileBytes": 3222685,
+        "InspectNs": 19819500,
+        "AllocatedBytes": 29901072
+      },
+      "concurrency": [
+        {
+          "width": 1,
+          "rounds": 3,
+          "wall_ns_median": 34910625,
+          "inspect_ns_median": 20106917,
+          "allocated_bytes_median": 29901056,
+          "max_worker_peak_rss_bytes": 28426240
+        },
+        {
+          "width": 2,
+          "rounds": 3,
+          "wall_ns_median": 33341125,
+          "inspect_ns_median": 19398104.0,
+          "allocated_bytes_median": 29900896.0,
+          "max_worker_peak_rss_bytes": 21757952
+        },
+        {
+          "width": 4,
+          "rounds": 3,
+          "wall_ns_median": 53408833,
+          "inspect_ns_median": 31656375.0,
+          "allocated_bytes_median": 29901200.0,
+          "max_worker_peak_rss_bytes": 25100288
+        }
+      ]
+    },
+    {
+      "fixture": "macos-swift-probe",
+      "architectures": {
+        "arm64": "F61F16BD-CF92-305B-9BC4-4CD0A1FCF5A4"
+      },
+      "slide": "0x92c000",
+      "measured_runtime_pc": false,
+      "linkage_name": "_$s9DsymProbe05swiftB0yS2iF",
+      "dsym_sha256": "3e10f5e0c5933ad8ea0ad4b28ed568aaeb02c0a0089ecfbce613ac7ede90e4d8",
+      "inspection": {
+        "Format": "macho",
+        "Arch": "arm64",
+        "Identity": "f61f16bdcf92305b9bc44cd0a1fcf5a4",
+        "LookupAddress": 4294969068,
+        "Function": "swiftProbe",
+        "File": "dsym.swift",
+        "Line": 3,
+        "Functions": 3,
+        "Lines": 10,
+        "IndexJSONBytes": 900,
+        "FileBytes": 12736,
+        "InspectNs": 192292,
+        "AllocatedBytes": 54256
+      }
+    }
+  ]
+}

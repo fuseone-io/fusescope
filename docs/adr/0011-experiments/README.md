@@ -238,8 +238,10 @@ recipe with `NATIVE_SYMBOL_TEMPLATE_COUNT=30000` rejected both `-O0` builds
 at the 200,000 line-range cap. All 12 debug-bearing 25,000-template
 artifacts passed additional CLI checks with 16 MiB raw-file and 32 MiB
 decoded-section budgets. This workload increases size and range count on
-owned fixture code. A release build from a representative Android app
-and a real tombstone remain acceptance inputs.
+owned fixture code. The Android SDK sample at `94649af` generates SIGABRT
+from Kotlin and lacks an application JNI module. A representative Android
+release with unstripped native libraries and a real tombstone remain
+acceptance inputs.
 
 ## Xcode executable and dSYM pairs
 
@@ -259,11 +261,14 @@ architecture. An initial pass used
 [Xcode 16.4, build 16F6](https://github.com/fuseone-io/fusescope/actions/runs/46288435667).
 A real iOS crash through the collector remains an acceptance test.
 
-The expanded job measures an optimized C++ dSYM with 10,000 explicit template
-instantiations at widths 1, 2 and 4. On macOS the report records the maximum
-observed individual worker peak RSS using `/usr/bin/time -l`. The Swift fixture
-checks the DWARF display name against an independently located linkage name
-from `nm`.
+The [expanded run](https://github.com/fuseone-io/fusescope/actions/runs/46291071716)
+resolved five fixture/architecture pairs. The optimized 10,000-template
+C++ member was 3.1 MiB with a 2.0 MiB JSON index. Its 21 worker runs
+at widths 1, 2 and 4 reached 27.1 MiB of maximum individual peak RSS,
+measured with `/usr/bin/time -l`. The Swift fixture resolved `swiftProbe`
+to `dsym.swift:3`, with the probe located independently through `nm` and
+`swift-demangle`. The [Xcode report](xcode-results.json) contains hashes,
+UUIDs, per-width timings and memory measurements.
 
 ## Index and admission proposal
 
@@ -317,9 +322,9 @@ artifacts and record the maintainer decision before production rollout.
   remains necessary for F/G acceptance.
 - Before closing P1 or setting production admission, measure larger Android
   application debug artifacts, Xcode dSYM artifacts and inline-heavy inputs.
-  Extend the concurrency measurements to Xcode and verify the proposed
-  index and admission limits. Retain rejection and fuzz tests when moving
-  adapters into the shared implementation.
+  Verify the proposed index and admission limits against both platforms
+  before adopting them. Retain rejection and fuzz tests when moving adapters
+  into the shared implementation.
 - Candidate digest/context verification, stripped-binary validation,
   organization isolation, quotas, admin deletion warnings, index lifecycle,
   collector intake and actual Gradle upload are P2/P3 and #441 work. This CLI's
