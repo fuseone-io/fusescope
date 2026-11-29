@@ -1,4 +1,5 @@
 """Linux-only, isolated parser-worker experiment; no production admission policy."""
+import argparse
 import hashlib
 import json
 import os
@@ -19,9 +20,9 @@ def current_rss(pid):
     return 0
 
 
-def batch(binary, artifact, address, width, expected="native_leaf"):
+def batch(binary, artifact, address, width, arch, identity, expected="native_leaf"):
     command = ["prlimit", "--as=4294967296", "--cpu=5", "--", str(binary),
-               "-file", str(artifact), "-address", address, "-kind", "elf_rel_pc"]
+               "-file", str(artifact), "-address", address, "-kind", "elf_rel_pc", "-arch", arch, "-identity", identity]
     workers = []
     peak_rss = 0
     started = time.monotonic()
@@ -44,7 +45,8 @@ def batch(binary, artifact, address, width, expected="native_leaf"):
             if worker.returncode:
                 raise RuntimeError(f"parser exit {worker.returncode}: {error}")
             sample = json.loads(output)
-            if sample["Function"] != expected or sample["Line"] <= 0:
+            if (sample["Function"] != expected or sample["Line"] <= 0
+                    or Path(sample["File"]).name != "large-native.cpp"):
                 raise RuntimeError(f"missing expected function/line: {sample}")
             samples.append(sample)
         return {"wall_ns": int(elapsed * 1e9), "sampled_peak_aggregate_rss_kib": peak_rss,
@@ -56,10 +58,13 @@ def batch(binary, artifact, address, width, expected="native_leaf"):
             worker.communicate(timeout=1)
 
 
-def measure(root):
+def measure(root, arch):
     reports = []
     for optimization in (0, 2):
         uncompressed = root / f"cpp-o{optimization}.so"
+        notes = subprocess.check_output(["readelf", "-n", str(uncompressed)], text=True)
+        identity = next(line.split("Build ID:", 1)[1].strip() for line in notes.splitlines()
+                        if "Build ID:" in line)
         expected_signature = None
         for suffix in ("", "-zlib"):
             artifact = root / f"cpp-o{optimization}{suffix}.so"
@@ -68,7 +73,7 @@ def measure(root):
                                   if line.split()[-1] == "native_leaf")
             widths = []
             for width in (1, 2, 4):
-                rounds = [batch(root / "inspect", artifact, address, width) for _ in range(5)]
+                rounds = [batch(root / "inspect", artifact, address, width, arch, identity) for _ in range(5)]
                 workers = [worker for sample in rounds for worker in sample["workers"]]
                 for worker in workers:
                     signature = tuple(worker[key] for key in ("Identity", "Function", "File", "Line", "Functions", "Lines", "IndexJSONBytes"))
@@ -88,7 +93,7 @@ def measure(root):
             mangled = "_Z12native_extraILi42EEii"
             template_address = "0x" + next(line.split()[0] for line in symbols.splitlines()
                                            if line.split()[-1] == mangled)
-            probe = batch(root / "inspect", artifact, template_address, 1, "native_extra<42>")["workers"][0]
+            probe = batch(root / "inspect", artifact, template_address, 1, arch, identity, "native_extra<42>")["workers"][0]
             reports.append({"template_probe": {"linkage_name": mangled, "dwarf_name": probe["Function"],
                             "file": probe["File"], "line": probe["Line"]}, "fixture": artifact.name,
                 "sha256": hashlib.sha256(artifact.read_bytes()).hexdigest(),
@@ -105,4 +110,8 @@ def measure(root):
 if __name__ == "__main__":
     if sys.platform != "linux":
         raise SystemExit("worker RSS sampling requires Linux /proc")
-    print(json.dumps(measure(Path(sys.argv[1]).resolve()), indent=2))
+    args = argparse.ArgumentParser(description=__doc__)
+    args.add_argument("output_directory", type=Path)
+    args.add_argument("arch", nargs="?", choices=("x86_64", "arm", "arm64"), default="x86_64")
+    options = args.parse_args()
+    print(json.dumps(measure(options.output_directory.resolve(), options.arch), indent=2))

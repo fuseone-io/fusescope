@@ -84,7 +84,15 @@ func readELF(input []byte, query request, output *result) (*dwarf.Data, error) {
 		output.Arch = "x86_64"
 	case elf.EM_386:
 		output.Arch = "x86"
+	case elf.EM_ARM:
+		if file.Class != elf.ELFCLASS32 {
+			return nil, reject("ARM ELF requires ELF32")
+		}
+		output.Arch = "arm"
 	case elf.EM_AARCH64:
+		if file.Class != elf.ELFCLASS64 {
+			return nil, reject("AArch64 ELF requires ELF64")
+		}
 		output.Arch = "arm64"
 	default:
 		return nil, reject("unsupported ELF architecture")

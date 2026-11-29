@@ -166,24 +166,69 @@ fidelity, abstract-origin resolution or Swift name support. No fixture binary
 is executed. The authorized CI job reproduces the measurements and uploads
 JSON/toolchain evidence; it does not assert host-specific timing or RSS values.
 
+## Android NDK r27d ARM32 and ARM64
+
+The same 10,000-template fixture was built with NDK r27d (27.3.13750724)
+for Android API 21 at `-O0` and `-O2`, in plain and zlib DWARF 5 variants.
+The ARM32 target uses ARM instructions (`-marm`). Each architecture passed
+140 isolated worker inspections and four template-name probes. Workers
+validate the ABI and the GNU build ID independently read from the plain
+fixture with `readelf` and require a source line in the generated C++ file.
+Both architectures also rejected a wrong ABI and a wrong build ID in direct
+CLI checks. The host GCC suite passed with the same worker assertions.
+
+```sh
+# Set ANDROID_NDK_HOME to an extracted Linux Android NDK r27d.
+for arch in arm arm64; do
+  out="/tmp/native-symbol-ndk-$arch"
+  bash docs/adr/0011-experiments/generate-cpp.sh "$out" "$ANDROID_NDK_HOME" "$arch"
+  python3 docs/adr/0011-experiments/measure-workers.py "$out" "$arch" > "$out/results.json"
+done
+```
+
+| Architecture | Fixture | File bytes | JSON index bytes | Allocated MiB, width 1 | Median inspection ms, width 1 | Sampled aggregate RSS MiB, widths 1 / 2 / 4 |
+|---|---|---:|---:|---:|---:|---:|
+| arm | cpp-o0.so | 3,425,040 | 5,166,604 | 54.8 | 76.9 | 35.3 / 68.9 / 130.9 |
+| arm | cpp-o0-zlib.so | 2,002,192 | 5,166,604 | 55.3 | 50.9 | 34.6 / 65.2 / 125.1 |
+| arm | cpp-o2.so | 3,301,216 | 3,191,206 | 37.7 | 32.7 | 24.3 / 46.9 / 90.1 |
+| arm | cpp-o2-zlib.so | 1,840,584 | 3,191,206 | 38.2 | 40.4 | 23.9 / 45.0 / 88.6 |
+| arm64 | cpp-o0.so | 3,852,680 | 5,309,300 | 54.9 | 45.8 | 36.0 / 70.3 / 130.5 |
+| arm64 | cpp-o0-zlib.so | 2,526,080 | 5,309,300 | 55.2 | 52.1 | 35.3 / 67.1 / 134.6 |
+| arm64 | cpp-o2.so | 3,718,672 | 1,996,108 | 26.7 | 24.9 | 15.6 / 30.8 / 64.6 |
+| arm64 | cpp-o2-zlib.so | 2,338,360 | 1,996,108 | 27.1 | 33.3 | 15.6 / 33.1 / 57.2 |
+
+[ARM32 results](ndk-arm-results.json) and [ARM64 results](ndk-arm64-results.json)
+include the toolchain, hashes and worker metrics. Identical index sizes across
+zlib variants and similar allocation volumes show that upload bytes alone
+understate indexing cost. The ARM64 `-O0` zlib fixture allocated about 55 MiB per
+inspection and reached about 135 MiB of sampled aggregate RSS at width four.
+These measurements apply to this host and fixture family.
+
+For both `-O2` builds, the NDK's `llvm-addr2line -f -i` reports
+`_Z13native_inlinei` at line 7 followed by `native_leaf` at line 11. At the same
+address the inspector reports `native_leaf` with line 7. This identifies a
+specific inline attribution gap for the production index. Thumb addresses,
+real Android tombstones and larger application artifacts remain to be measured.
+
 ## Supported evidence and remaining P1 work
 
 - Tested: little-endian ELF64 x86_64 and ELF32 x86, DWARF 4/5, standard ELF zlib compression,
-  separate debug files, GNU build IDs; thin Mach-O64 ARM64 with embedded Go
+  separate debug files, GNU build IDs; NDK ARM32 and ARM64 shared objects
+  with DWARF 5 and zlib compression; thin Mach-O64 ARM64 with embedded Go
   DWARF and UUID; identity/ABI mismatch, slide underflow, truncated metadata,
   symbol count/size bombs and missing debug information.
-- Not established: NDK-produced ARM32/ARM64 debug files, big-endian inputs,
+- Not established: NDK Thumb and separate debug files, big-endian inputs,
   fat Mach-O extraction, legacy GNU `.zdebug`, zstd, C++/Swift demangling,
   optimized/inline-frame fidelity or supplementary/split DWARF. Unsupported
   envelopes in the prototype are rejected, not advertised as production support.
 - This cross-built Go Mach-O is not an Xcode dSYM. macOS/Xcode executable/dSYM
   UUID matching, multi-slice extraction, ASLR and real iOS crash acceptance
   remain required. Linux fixtures do not close F/G.
-- Before closing P1 or setting production admission, measure representative
-  large Android/NDK C++ and Xcode dSYM artifacts and inline-heavy inputs;
-  extend these host-GCC compression/concurrency measurements to those toolchains;
-  choose a production index/name strategy and explicit supported-format matrix. Retain rejection/fuzz tests when moving
-  supported adapters into the shared implementation.
+- Before closing P1 or setting production admission, measure larger Android
+  application debug artifacts, Xcode dSYM artifacts and inline-heavy inputs.
+  Extend the concurrency measurements to Xcode and choose a production index
+  and naming strategy and an explicit supported-format matrix. Retain rejection
+  and fuzz tests when moving adapters into the shared implementation.
 - Candidate digest/context verification, stripped-binary validation,
   organization isolation, quotas, admin deletion warnings, index lifecycle,
   collector intake and actual Gradle upload are P2/P3 and #441 work. This CLI's

@@ -23,7 +23,7 @@ func run(args []string, out io.Writer) error {
 	flags.Uint64Var(&query.Slide, "slide", 0, "Mach-O runtime slide")
 	flags.StringVar(&query.Kind, "kind", "", "elf_rel_pc, elf_file_offset or macho_runtime_pc")
 	flags.StringVar(&query.Identity, "identity", "", "expected GNU build ID or Mach-O UUID")
-	flags.StringVar(&query.Arch, "arch", "", "expected x86_64 or arm64")
+	flags.StringVar(&query.Arch, "arch", "", "expected x86, x86_64, arm or arm64")
 	budget := defaultLimits()
 	flags.Uint64Var(&budget.MaxFile, "max-file-bytes", budget.MaxFile, "experimental input budget")
 	flags.Uint64Var(&budget.MaxDecoded, "max-decoded-bytes", budget.MaxDecoded, "experimental aggregate decoded-section budget")
