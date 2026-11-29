@@ -240,8 +240,8 @@ artifacts passed additional CLI checks with 16 MiB raw-file and 32 MiB
 decoded-section budgets. This workload increases size and range count on
 owned fixture code. The Android SDK sample at `94649af` generates SIGABRT
 from Kotlin and lacks an application JNI module. A representative Android
-release with unstripped native libraries and a real tombstone remain
-acceptance inputs.
+release with unstripped native libraries remains a P1 input. End-to-end
+validation with a real tombstone belongs to Android level 2 (#441).
 
 ## Xcode executable and dSYM pairs
 
@@ -279,8 +279,7 @@ with their call-site locations. Resolve `DW_AT_abstract_origin`,
 `DW_AT_specification` and `DW_AT_call_file`/`DW_AT_call_line` during indexing.
 Preserve a linkage name when available and keep general C++/Swift demangling
 outside the first implementation. Where inline attribution is unavailable,
-return the concrete frame with an unresolved source location rather than
-assigning the inline body's line to its caller. Keep compiler-derived
+return the concrete frame with an unresolved source location. Keep compiler-derived
 identities separate from content digests and provenance, as in ADR 0011.
 
 The pilot input allowlist is little-endian ELF64 AArch64 and ELF32 ARM
@@ -304,7 +303,7 @@ The prototype enforces file/header/range limits and the experiment uses OS
 CPU/time limits. The hard memory and serialized-index caps above are P2
 requirements and must be exercised with load and cleanup tests. Validate
 the allowlist and these limits with representative Android and Xcode
-artifacts and record the maintainer decision before production rollout.
+artifacts and record the maintainer decision before starting P2.
 
 ## Supported evidence and remaining P1 work
 
