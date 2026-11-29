@@ -21,8 +21,27 @@ def uuids(member):
     return {arch: uuid for uuid, arch in matches}
 
 
+def find_symbol(executable, arch, function, swift):
+    symbols = [fields for line in run("xcrun", "nm", "-arch", arch, executable).splitlines()
+               if len(fields := line.split()) == 3 and fields[1] in ("t", "T")]
+    if swift:
+        candidates = [fields for fields in symbols if fields[-1].startswith("_$s")]
+        if not candidates:
+            raise RuntimeError(f"no Swift symbols in {executable}")
+        names = run("xcrun", "swift-demangle", "--compact",
+                    *(fields[-1].removeprefix("_") for fields in candidates)).splitlines()
+        matches = [fields for fields, name in zip(candidates, names, strict=True)
+                   if f".{function}(" in name and "specialized" not in name]
+    else:
+        matches = [fields for fields in symbols if fields[-1] == f"_{function}"]
+    if len(matches) != 1:
+        raise RuntimeError(f"expected one {function} in {executable}, got {matches}")
+    address, _, linkage_name = matches[0]
+    return int(address, 16), linkage_name
+
+
 def check(inspector, executable, arch, slide, runtime_pc=None,
-          symbol_pattern=r"_dsym_probe", function="dsym_probe", source_file="dsym.cpp", measure_workers=False):
+          function="dsym_probe", source_file="dsym.cpp", swift=False, measure_workers=False):
     dsym = executable.with_suffix(".dSYM")
     member = dsym / "Contents/Resources/DWARF" / executable.name
     identities = uuids(executable)
@@ -32,12 +51,7 @@ def check(inspector, executable, arch, slide, runtime_pc=None,
     if len(identities) > 1:
         thin = executable.with_name(f"{executable.name}.{arch}.dwarf")
         run("xcrun", "lipo", member, "-thin", arch, "-output", thin)
-    symbols = [fields for line in run("xcrun", "nm", "-arch", arch, executable).splitlines()
-               if len(fields := line.split()) == 3 and re.fullmatch(symbol_pattern, fields[-1])]
-    if len(symbols) != 1:
-        raise RuntimeError(f"expected one {symbol_pattern} in {executable}, got {symbols}")
-    symbol_address, _, linkage_name = symbols[0]
-    address = int(symbol_address, 16)
+    address, linkage_name = find_symbol(executable, arch, function, swift)
     observed_pc = runtime_pc if runtime_pc is not None else address + slide
     if observed_pc - slide != address:
         raise RuntimeError(f"unexpected runtime address for {executable} {arch}")
@@ -48,7 +62,10 @@ def check(inspector, executable, arch, slide, runtime_pc=None,
     if result.returncode:
         raise RuntimeError(f"dSYM inspection failed for {executable} {arch}: {result.stderr}")
     sample = json.loads(result.stdout)
-    if (function not in sample["Function"] or Path(sample["File"]).name != source_file
+    name = sample["Function"]
+    if swift and name.lstrip("_").startswith("$s"):
+        name = run("xcrun", "swift-demangle", "--compact", name.removeprefix("_")).strip()
+    if (function not in name or Path(sample["File"]).name != source_file
             or sample["Line"] <= 0 or sample["LookupAddress"] != address):
         raise RuntimeError(f"unexpected dSYM lookup: {sample}")
     for flag, value, message in (
@@ -63,6 +80,8 @@ def check(inspector, executable, arch, slide, runtime_pc=None,
               "measured_runtime_pc": runtime_pc is not None, "linkage_name": linkage_name,
               "dsym_sha256": hashlib.sha256(thin.read_bytes()).hexdigest(), "inspection": sample}
     if measure_workers:
+        if sample["Functions"] < 10000:
+            raise RuntimeError(f"large dSYM lost its template ranges: {sample}")
         report["concurrency"] = measure_batches(command, environment, sample)
     return report
 
@@ -148,7 +167,7 @@ def measure(source, root):
                          check(inspector, macos, "x86_64", slide),
                          check(inspector, simulator, "arm64", slide),
                          check(inspector, large, "arm64", slide, measure_workers=True),
-                         check(inspector, swift, "arm64", slide, symbol_pattern=r"_\$s.*swiftProbe.*F",
+                         check(inspector, swift, "arm64", slide, swift=True,
                                function="swiftProbe", source_file="dsym.swift")]}
 
 
