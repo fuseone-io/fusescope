@@ -1,0 +1,401 @@
+{
+  "baseline_inspector": "57a7f16e08c737ac66510f74cdaf2c432dc5b8fa",
+  "toolchain": {
+    "ndk": "r27d (27.3.13750724)",
+    "clang": "18.0.4",
+    "go": "1.26.10",
+    "cmake": "3.28.3",
+    "host": "Linux x86_64"
+  },
+  "worker": {
+    "cpu_seconds": 5,
+    "elapsed_seconds": 10,
+    "virtual_bytes": 4294967296,
+    "gomemlimit": "256MiB",
+    "peak_rss": "maximum GNU time RSS across five runs"
+  },
+  "limits": {
+    "pilot": {
+      "file_bytes": 16777216,
+      "decoded_bytes": 33554432,
+      "max_dwarf_entries": 200000
+    },
+    "raised_file_diagnostic": {
+      "file_bytes": 268435456,
+      "decoded_bytes": 33554432,
+      "max_dwarf_entries": 200000
+    },
+    "raised_file_and_decoded_diagnostic": {
+      "file_bytes": 268435456,
+      "decoded_bytes": 536870912,
+      "max_dwarf_entries": 200000
+    },
+    "raised_entry_diagnostic": {
+      "file_bytes": 16777216,
+      "decoded_bytes": 33554432,
+      "max_dwarf_entries": 300000
+    }
+  },
+  "flutter": {
+    "version": "3.29.3",
+    "engine": "cf56914b326edb0ccb123ffdc60f00060bd513fa",
+    "references": [
+      {
+        "abi": "arm",
+        "elf_sha256": "2f7e2421e7f5d96095f1d1a393783a260b776d7bacd3986b270cf151e6422845",
+        "elf_bytes": 149989976,
+        "build_id": "6c5d001c656efb5f56de692d47081434727bdaef",
+        "lookup_symbol_value": "0x2bcd15",
+        "lookup_code_pc": "0x2bcd14",
+        "llvm_addr2line": {
+          "function": "JNI_OnLoad",
+          "file_line": "library_loader.cc:12"
+        },
+        "dwarf_section_bytes": {
+          ".debug_line": 8929772,
+          ".debug_loc": 12484438,
+          ".debug_abbrev": 20277,
+          ".debug_info": 49808865,
+          ".debug_ranges": 3071432,
+          ".debug_str": 61785054,
+          ".debug_frame": 901560
+        },
+        "artifacts": {
+          "full": {
+            "bytes": 149989976,
+            "sha256": "2f7e2421e7f5d96095f1d1a393783a260b776d7bacd3986b270cf151e6422845",
+            "trials": 5,
+            "probes": {
+              "pilot": {
+                "exit_code": 1,
+                "peak_rss_kib": 3568,
+                "reason": "regular file exceeds input budget"
+              },
+              "raised_file_diagnostic": {
+                "exit_code": 1,
+                "peak_rss_kib": 367088,
+                "reason": "decoded section budget exceeded"
+              },
+              "raised_file_and_decoded_diagnostic": {
+                "exit_code": 1,
+                "peak_rss_kib": 367216,
+                "reason": "DWARF entry budget exceeded"
+              }
+            }
+          }
+        },
+        "archive_bytes": 40235067,
+        "archive_sha256": "c1bb8b1d356062d35c4f443210dc5e5722ba3aaa85b10d121d9a3ed750c154cf"
+      },
+      {
+        "abi": "arm64",
+        "elf_sha256": "fe695824f3d4d824c6649d6332b3c51dde6624b3fb054dca2ae33823c65cccb9",
+        "elf_bytes": 163614568,
+        "build_id": "2c0bd20296bfcbf70a9b1f8a745bd75c64897220",
+        "lookup_symbol_value": "0x491fbc",
+        "lookup_code_pc": "0x491fbc",
+        "llvm_addr2line": {
+          "function": "JNI_OnLoad",
+          "file_line": "library_loader.cc:12"
+        },
+        "dwarf_section_bytes": {
+          ".debug_line": 8435685,
+          ".debug_loc": 18002107,
+          ".debug_abbrev": 21179,
+          ".debug_info": 51893786,
+          ".debug_ranges": 6242688,
+          ".debug_str": 61114366
+        },
+        "artifacts": {
+          "full": {
+            "bytes": 163614568,
+            "sha256": "fe695824f3d4d824c6649d6332b3c51dde6624b3fb054dca2ae33823c65cccb9",
+            "trials": 5,
+            "probes": {
+              "pilot": {
+                "exit_code": 1,
+                "peak_rss_kib": 3568,
+                "reason": "regular file exceeds input budget"
+              },
+              "raised_file_diagnostic": {
+                "exit_code": 1,
+                "peak_rss_kib": 380528,
+                "reason": "decoded section budget exceeded"
+              },
+              "raised_file_and_decoded_diagnostic": {
+                "exit_code": 1,
+                "peak_rss_kib": 380640,
+                "reason": "DWARF entry budget exceeded"
+              }
+            }
+          }
+        },
+        "archive_bytes": 41027532,
+        "archive_sha256": "40c760c8ceba0297c2b2213257f08ed3b6368cf0bfa4a1bd511e0efbb5456dcb"
+      }
+    ]
+  },
+  "sdl": {
+    "version": "3.2.24",
+    "source": "a8589a84226a6202831a3d49ff4edda4acab9acd",
+    "build_type": "RelWithDebInfo",
+    "android_platform": "android-21",
+    "references": [
+      {
+        "abi": "arm",
+        "elf_sha256": "7053eada49f0fa04947b46ea74bbacce9695b3a0beba3caaa39927ea43b2eab5",
+        "elf_bytes": 7116344,
+        "build_id": "26bd20e6881daad1f506cb2cfbf414bfd0871a47",
+        "lookup_symbol_value": "0xf5add",
+        "lookup_code_pc": "0xf5adc",
+        "llvm_addr2line": {
+          "function": "SDL_CreateWindow",
+          "file_line": "SDL_video.c:2562"
+        },
+        "dwarf_section_bytes": {
+          ".debug_loc": 1572486,
+          ".debug_abbrev": 114331,
+          ".debug_info": 1874286,
+          ".debug_ranges": 196776,
+          ".debug_str": 449325,
+          ".debug_frame": 120208,
+          ".debug_line": 859361
+        },
+        "artifacts": {
+          "full": {
+            "bytes": 7116344,
+            "sha256": "7053eada49f0fa04947b46ea74bbacce9695b3a0beba3caaa39927ea43b2eab5",
+            "trials": 5,
+            "probes": {
+              "pilot": {
+                "exit_code": 1,
+                "peak_rss_kib": 43988,
+                "reason": "DWARF entry budget exceeded"
+              },
+              "raised_entry_diagnostic": {
+                "exit_code": 0,
+                "peak_rss_kib": 66244,
+                "Format": "elf",
+                "Arch": "arm",
+                "Identity": "26bd20e6881daad1f506cb2cfbf414bfd0871a47",
+                "LookupAddress": 1006300,
+                "Function": "SDL_CreateWindow",
+                "File": "SDL_video.c",
+                "Line": 2562,
+                "Functions": 3626,
+                "Lines": 157885,
+                "IndexJSONBytes": 10478044,
+                "FileBytes": 7116344,
+                "InspectNs": 131714115,
+                "AllocatedBytes": 136475112
+              }
+            }
+          },
+          "separate_debug": {
+            "bytes": 5635620,
+            "sha256": "b4575f33bfc948a21682f2b07bd3e2c637f6a660e33153985af3a13e083c34bc",
+            "trials": 5,
+            "probes": {
+              "pilot": {
+                "exit_code": 1,
+                "peak_rss_kib": 47500,
+                "reason": "DWARF entry budget exceeded"
+              },
+              "raised_entry_diagnostic": {
+                "exit_code": 0,
+                "peak_rss_kib": 73520,
+                "Format": "elf",
+                "Arch": "arm",
+                "Identity": "26bd20e6881daad1f506cb2cfbf414bfd0871a47",
+                "LookupAddress": 1006300,
+                "Function": "SDL_CreateWindow",
+                "File": "SDL_video.c",
+                "Line": 2562,
+                "Functions": 3626,
+                "Lines": 157885,
+                "IndexJSONBytes": 10478044,
+                "FileBytes": 5635620,
+                "InspectNs": 134880859,
+                "AllocatedBytes": 136464936
+              }
+            }
+          },
+          "compressed": {
+            "bytes": 3836552,
+            "sha256": "ac142c9e4a5a1c84d17e605688504a9399d7d00af1be13ad59d7d510b08bbb2b",
+            "trials": 5,
+            "probes": {
+              "pilot": {
+                "exit_code": 1,
+                "peak_rss_kib": 46716,
+                "reason": "DWARF entry budget exceeded"
+              },
+              "raised_entry_diagnostic": {
+                "exit_code": 0,
+                "peak_rss_kib": 66788,
+                "Format": "elf",
+                "Arch": "arm",
+                "Identity": "26bd20e6881daad1f506cb2cfbf414bfd0871a47",
+                "LookupAddress": 1006300,
+                "Function": "SDL_CreateWindow",
+                "File": "SDL_video.c",
+                "Line": 2562,
+                "Functions": 3626,
+                "Lines": 157885,
+                "IndexJSONBytes": 10478044,
+                "FileBytes": 3836552,
+                "InspectNs": 175081064,
+                "AllocatedBytes": 137191584
+              }
+            }
+          },
+          "stripped": {
+            "bytes": 1873228,
+            "sha256": "c17d10f3caac44bec5f32561c9a5c045f623e0e3d6719b279c117e9d0da70463",
+            "trials": 5,
+            "probes": {
+              "pilot": {
+                "exit_code": 1,
+                "peak_rss_kib": 8476,
+                "reason": "ELF is missing DWARF debug information"
+              },
+              "raised_entry_diagnostic": {
+                "exit_code": 1,
+                "peak_rss_kib": 8624,
+                "reason": "ELF is missing DWARF debug information"
+              }
+            }
+          }
+        },
+        "llvm_dwarfdump_entries_including_nulls": 207522
+      },
+      {
+        "abi": "arm64",
+        "elf_sha256": "0d3fe302c6d03f7e71ee86b92819bb5214452f945a87acf5c892b744c4671537",
+        "elf_bytes": 9101560,
+        "build_id": "a0167c8c3820f7dd18d55f53a430e49aa3f5bf47",
+        "lookup_symbol_value": "0x1573f0",
+        "lookup_code_pc": "0x1573f0",
+        "llvm_addr2line": {
+          "function": "SDL_CreateWindow",
+          "file_line": "SDL_video.c:2562"
+        },
+        "dwarf_section_bytes": {
+          ".debug_loc": 2427498,
+          ".debug_abbrev": 129234,
+          ".debug_info": 2308262,
+          ".debug_ranges": 389168,
+          ".debug_str": 450901,
+          ".debug_line": 864952
+        },
+        "artifacts": {
+          "full": {
+            "bytes": 9101560,
+            "sha256": "0d3fe302c6d03f7e71ee86b92819bb5214452f945a87acf5c892b744c4671537",
+            "trials": 5,
+            "probes": {
+              "pilot": {
+                "exit_code": 1,
+                "peak_rss_kib": 40176,
+                "reason": "DWARF entry budget exceeded"
+              },
+              "raised_entry_diagnostic": {
+                "exit_code": 0,
+                "peak_rss_kib": 68428,
+                "Format": "elf",
+                "Arch": "arm64",
+                "Identity": "a0167c8c3820f7dd18d55f53a430e49aa3f5bf47",
+                "LookupAddress": 1405936,
+                "Function": "SDL_CreateWindow",
+                "File": "SDL_video.c",
+                "Line": 2562,
+                "Functions": 3624,
+                "Lines": 149639,
+                "IndexJSONBytes": 10041566,
+                "FileBytes": 9101560,
+                "InspectNs": 134189055,
+                "AllocatedBytes": 143962872
+              }
+            }
+          },
+          "separate_debug": {
+            "bytes": 7085136,
+            "sha256": "1f1020dbeab49312401cb0bfa1afb6a348e00493f119890de178e3135d2d8e70",
+            "trials": 5,
+            "probes": {
+              "pilot": {
+                "exit_code": 1,
+                "peak_rss_kib": 36984,
+                "reason": "DWARF entry budget exceeded"
+              },
+              "raised_entry_diagnostic": {
+                "exit_code": 0,
+                "peak_rss_kib": 74728,
+                "Format": "elf",
+                "Arch": "arm64",
+                "Identity": "a0167c8c3820f7dd18d55f53a430e49aa3f5bf47",
+                "LookupAddress": 1405936,
+                "Function": "SDL_CreateWindow",
+                "File": "SDL_video.c",
+                "Line": 2562,
+                "Functions": 3624,
+                "Lines": 149639,
+                "IndexJSONBytes": 10041566,
+                "FileBytes": 7085136,
+                "InspectNs": 133375781,
+                "AllocatedBytes": 143968400
+              }
+            }
+          },
+          "compressed": {
+            "bytes": 4526048,
+            "sha256": "ec33c1a69b10c8c0ae1c5c09cfc36ee225e8e2f540bd332ae521bad78343a18c",
+            "trials": 5,
+            "probes": {
+              "pilot": {
+                "exit_code": 1,
+                "peak_rss_kib": 33676,
+                "reason": "DWARF entry budget exceeded"
+              },
+              "raised_entry_diagnostic": {
+                "exit_code": 0,
+                "peak_rss_kib": 66924,
+                "Format": "elf",
+                "Arch": "arm64",
+                "Identity": "a0167c8c3820f7dd18d55f53a430e49aa3f5bf47",
+                "LookupAddress": 1405936,
+                "Function": "SDL_CreateWindow",
+                "File": "SDL_video.c",
+                "Line": 2562,
+                "Functions": 3624,
+                "Lines": 149639,
+                "IndexJSONBytes": 10041566,
+                "FileBytes": 4526048,
+                "InspectNs": 164553651,
+                "AllocatedBytes": 144630896
+              }
+            }
+          },
+          "stripped": {
+            "bytes": 2457768,
+            "sha256": "580d9f5e57641f6c67a772b396e3b443cf820cd1ff1ff69c0d840f5b737d9457",
+            "trials": 5,
+            "probes": {
+              "pilot": {
+                "exit_code": 1,
+                "peak_rss_kib": 9200,
+                "reason": "ELF is missing DWARF debug information"
+              },
+              "raised_entry_diagnostic": {
+                "exit_code": 1,
+                "peak_rss_kib": 9264,
+                "reason": "ELF is missing DWARF debug information"
+              }
+            }
+          }
+        },
+        "llvm_dwarfdump_entries_including_nulls": 261852
+      }
+    ]
+  }
+}

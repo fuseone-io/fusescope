@@ -240,8 +240,66 @@ artifacts passed additional CLI checks with 16 MiB raw-file and 32 MiB
 decoded-section budgets. This workload increases size and range count on
 owned fixture code. The Android SDK sample at `94649af` generates SIGABRT
 from Kotlin and lacks an application JNI module. A representative Android
-release with unstripped native libraries remains a P1 input. End-to-end
-validation with a real tombstone belongs to Android level 2 (#441).
+release component with unstripped native libraries is measured below.
+End-to-end validation with a real tombstone belongs to Android level 2 (#441).
+
+## Public Android release references
+
+Measurements use two public native Android components alongside the owned
+fixtures. The [reference report](android-release-reference-results.json)
+records build IDs, SHA-256 digests, independent NDK LLVM lookups and five
+isolated inspections per configuration. The ELF files were read as data.
+
+- **SDL 3.2.24.** A local NDK r27d `RelWithDebInfo` build of the
+  [upstream release](https://github.com/libsdl-org/SDL/releases/tag/release-3.2.24)
+  produced 6.8 MiB ARM32 and 8.7 MiB ARM64 libraries. The full, zlib and
+  separate-debug variants fit the raw and decoded budgets. All six hit the
+  200,000-entry traversal cap. NDK `llvm-dwarfdump` counted 207,522 ARM32
+  and 261,852 ARM64 records including null entries.
+- **Flutter 3.29.3.** The official [engine revision](https://github.com/flutter/flutter/blob/3.29.3/bin/internal/engine.version)
+  shipped unstripped `libflutter.so` members of 143.0 MiB ARM32 and 156.0 MiB
+  ARM64 in its [Android symbol bundles](https://github.com/flutter/flutter/wiki/Crashes/ab0cae2313582be49e9e7031735107c32ddab37d).
+  The 16 MiB raw limit rejected both before reading the file with about
+  3.5 MiB peak RSS. With diagnostic raw and decoded overrides, both later
+  exceeded the DWARF entry limit and the ARM64 attempt reached 372 MiB peak
+  RSS. NDK LLVM independently resolved `JNI_OnLoad` to `library_loader.cc:12`
+  in both files.
+
+For SDL, a temporary copy of the inspector raised only the DWARF traversal
+cap to 300,000 entries. The function and line interval caps stayed at
+200,000 each. All six variants then agreed with NDK LLVM on
+`SDL_CreateWindow` at `SDL_video.c:2562`. They produced 9.6–10.0 MiB JSON
+indexes, with median inspection times of 132–175 ms and up to 73 MiB
+single-worker peak RSS. The separate debug members kept the GNU build ID
+and index of the full member. Both stripped libraries returned the
+missing-DWARF error. This supports a distinct entry budget and keeping
+the early raw-file rejection for the pilot.
+
+The Flutter bundle URL is
+`https://storage.googleapis.com/flutter_infra_release/flutter/ENGINE/android-ABI-release/symbols.zip`,
+where `ENGINE=cf56914b326edb0ccb123ffdc60f00060bd513fa` and `ABI` is `arm` or
+`arm64`. Extract just `libflutter.so` for an inspection. For SDL, build tag
+`release-3.2.24` with the NDK CMake toolchain:
+
+```sh
+for abi in armeabi-v7a arm64-v8a; do
+  cmake -S "$SDL_SRC" -B "/tmp/sdl-$abi" -G Ninja \
+    -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \
+    -DANDROID_ABI="$abi" -DANDROID_PLATFORM=android-21 \
+    -DCMAKE_BUILD_TYPE=RelWithDebInfo -DSDL_SHARED=ON -DSDL_STATIC=OFF \
+    -DSDL_TESTS=OFF -DSDL_TEST_LIBRARY=OFF
+  cmake --build "/tmp/sdl-$abi" --target SDL3-shared
+done
+```
+
+Find the probe's code PC and build ID with `readelf -W --dyn-syms` and
+`readelf -n`, then compare `llvm-addr2line -f -i` with `inspect` at the same
+PC. Clear the low state bit of an ARM Thumb symbol when deriving its code
+PC. Use `-max-file-bytes 16777216 -max-decoded-bytes 33554432` for the pilot
+probe. To reproduce the diagnostic, build a temporary copy of the
+inspector changing only the `entries > budget.MaxEntries` guard in
+`makeIndex` to `entries > 300000`. Use `llvm-objcopy --only-keep-debug`,
+`--compress-debug-sections=zlib` and `--strip-debug` to generate variants.
 
 ## Xcode executable and dSYM pairs
 
@@ -293,7 +351,8 @@ zstd, big endian, split DWARF and archive intake separately.
 |---|---:|
 | Raw member / declared decoded sections | 16 MiB / 32 MiB |
 | ELF/Mach-O headers | 4,096 |
-| DWARF entries, function intervals and line intervals | 200,000 each |
+| DWARF entry traversal | 300,000, pending maintainer approval |
+| Function intervals and line intervals | 200,000 each |
 | Serialized index | 16 MiB |
 | Worker CPU / elapsed time | 5 s / 10 s |
 | Worker hard memory limit | 256 MiB in an isolated process cgroup |
@@ -301,9 +360,9 @@ zstd, big endian, split DWARF and archive intake separately.
 
 The prototype enforces file/header/range limits and the experiment uses OS
 CPU/time limits. The hard memory and serialized-index caps above are P2
-requirements and must be exercised with load and cleanup tests. Validate
-the allowlist and these limits with representative Android and Xcode
-artifacts and record the maintainer decision before starting P2.
+requirements and must be exercised with load and cleanup tests. The public
+Android and Xcode measurements inform the proposed allowlist and budgets.
+Record the maintainer decision before starting P2.
 
 ## Supported evidence and remaining P1 work
 
@@ -312,22 +371,21 @@ artifacts and record the maintainer decision before starting P2.
   with DWARF 5, Thumb code PCs and separate debug files; thin Mach-O64 ARM64 with embedded Go
   DWARF and UUID; identity/ABI mismatch, slide underflow, truncated metadata,
   symbol count/size bombs and missing debug information.
-- Not established: large Android app releases, big-endian inputs,
+- Deferred formats and fidelity work include oversized Android engine
+  members, big-endian inputs,
   runtime universal archive intake, legacy GNU `.zdebug`, zstd, C++/Swift demangling,
   optimized/inline-frame fidelity or supplementary/split DWARF. Unsupported
   envelopes in the prototype are rejected, not advertised as production support.
 - Xcode-generated dSYMs validate UUID/architecture and ASLR normalization on
   the macOS and simulator fixtures. A real iOS crash on the collector path
   remains necessary for F/G acceptance.
-- Before closing P1 or setting production admission, measure larger Android
-  application debug artifacts, Xcode dSYM artifacts and inline-heavy inputs.
-  Verify the proposed index and admission limits against both platforms
-  before adopting them. Retain rejection and fuzz tests when moving adapters
-  into the shared implementation.
+- Review the proposed admission limits against the Android and Xcode
+  measurements before closing P1. Carry the optimized inline reference
+  into the production index work. Retain rejection and fuzz tests when
+  moving adapters into the shared implementation.
 - Candidate digest/context verification, stripped-binary validation,
   organization isolation, quotas, admin deletion warnings, index lifecycle,
   collector intake and actual Gradle upload are P2/P3 and #441 work. This CLI's
   declared build ID or UUID is not proof that an uploader owns a binary.
 
-P1 remains open for those measurements and decisions. No production parser,
-API or release is delivered by this experiment.
+P1 remains open pending maintainer review of the measured formats and budgets.
