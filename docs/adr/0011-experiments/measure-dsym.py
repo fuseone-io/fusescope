@@ -1,12 +1,15 @@
 """Generate and check Xcode dSYMs on a macOS ARM64 runner."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
+import statistics
 import subprocess
 import sys
+import time
 
 
 def run(*command):
@@ -18,7 +21,9 @@ def uuids(member):
     return {arch: uuid for uuid, arch in matches}
 
 
-def extract_and_check(inspector, executable, dsym, arch, slide, runtime_pc=None):
+def check(inspector, executable, arch, slide, runtime_pc=None,
+          symbol_pattern=r"_dsym_probe", function="dsym_probe", source_file="dsym.cpp", measure_workers=False):
+    dsym = executable.with_suffix(".dSYM")
     member = dsym / "Contents/Resources/DWARF" / executable.name
     identities = uuids(executable)
     if identities != uuids(member):
@@ -27,9 +32,12 @@ def extract_and_check(inspector, executable, dsym, arch, slide, runtime_pc=None)
     if len(identities) > 1:
         thin = executable.with_name(f"{executable.name}.{arch}.dwarf")
         run("xcrun", "lipo", member, "-thin", arch, "-output", thin)
-    symbol = next(line.split()[0] for line in run("xcrun", "nm", "-arch", arch, executable).splitlines()
-                  if line.split()[-1:] == ["_dsym_probe"])
-    address = int(symbol, 16)
+    symbols = [fields for line in run("xcrun", "nm", "-arch", arch, executable).splitlines()
+               if len(fields := line.split()) == 3 and re.fullmatch(symbol_pattern, fields[-1])]
+    if len(symbols) != 1:
+        raise RuntimeError(f"expected one {symbol_pattern} in {executable}, got {symbols}")
+    symbol_address, _, linkage_name = symbols[0]
+    address = int(symbol_address, 16)
     observed_pc = runtime_pc if runtime_pc is not None else address + slide
     if observed_pc - slide != address:
         raise RuntimeError(f"unexpected runtime address for {executable} {arch}")
@@ -40,7 +48,7 @@ def extract_and_check(inspector, executable, dsym, arch, slide, runtime_pc=None)
     if result.returncode:
         raise RuntimeError(f"dSYM inspection failed for {executable} {arch}: {result.stderr}")
     sample = json.loads(result.stdout)
-    if (sample["Function"] != "dsym_probe" or Path(sample["File"]).name != "dsym.cpp"
+    if (function not in sample["Function"] or Path(sample["File"]).name != source_file
             or sample["Line"] <= 0 or sample["LookupAddress"] != address):
         raise RuntimeError(f"unexpected dSYM lookup: {sample}")
     for flag, value, message in (
@@ -51,9 +59,43 @@ def extract_and_check(inspector, executable, dsym, arch, slide, runtime_pc=None)
         failed = subprocess.run(wrong_query, text=True, capture_output=True, timeout=10, env=environment)
         if failed.returncode == 0 or message not in failed.stderr:
             raise RuntimeError(f"mismatched {flag} was not rejected: {failed.stderr}")
-    return {"fixture": executable.name, "architectures": identities, "slide": hex(slide),
-            "measured_runtime_pc": runtime_pc is not None,
-            "dsym_sha256": hashlib.sha256(thin.read_bytes()).hexdigest(), "inspection": sample}
+    report = {"fixture": executable.name, "architectures": identities, "slide": hex(slide),
+              "measured_runtime_pc": runtime_pc is not None, "linkage_name": linkage_name,
+              "dsym_sha256": hashlib.sha256(thin.read_bytes()).hexdigest(), "inspection": sample}
+    if measure_workers:
+        report["concurrency"] = measure_batches(command, environment, sample)
+    return report
+
+
+def timed_inspection(command, environment, expected):
+    result = subprocess.run(["/usr/bin/time", "-l", *command], text=True,
+                            capture_output=True, timeout=10, check=True, env=environment)
+    sample = json.loads(result.stdout)
+    for key in ("Arch", "Identity", "LookupAddress", "Function", "File", "Line", "IndexJSONBytes"):
+        if sample[key] != expected[key]:
+            raise RuntimeError(f"inconsistent result across workers: {key}")
+    rss = re.search(r"(\d+)\s+maximum resident set size", result.stderr)
+    if rss is None:
+        raise RuntimeError(f"missing resident memory measurement: {result.stderr}")
+    return sample["InspectNs"], sample["AllocatedBytes"], int(rss[1])
+
+
+def measure_batches(command, environment, expected):
+    measurements = []
+    for width in (1, 2, 4):
+        samples = []
+        wall_times = []
+        for _ in range(3):
+            started = time.monotonic_ns()
+            with ThreadPoolExecutor(max_workers=width) as pool:
+                workers = [pool.submit(timed_inspection, command, environment, expected) for _ in range(width)]
+                samples.extend(worker.result() for worker in workers)
+            wall_times.append(time.monotonic_ns() - started)
+        measurements.append({"width": width, "rounds": 3, "wall_ns_median": statistics.median(wall_times),
+                             "inspect_ns_median": statistics.median(m[0] for m in samples),
+                             "allocated_bytes_median": statistics.median(m[1] for m in samples),
+                             "max_worker_peak_rss_bytes": max(m[2] for m in samples)})
+    return measurements
 
 
 def compile_probe(source, executable, sdk, target):
@@ -70,7 +112,6 @@ def measure(source, root):
     inspector = root / "inspect"
     run("go", "build", "-o", inspector, source.parent.parent)
     macos = root / "macos-probe"
-    macos_dsym = root / "macos-probe.dSYM"
     slices = []
     for arch in ("arm64", "x86_64"):
         binary = root / f"macos-probe-{arch}"
@@ -78,19 +119,37 @@ def measure(source, root):
         slices.append(binary)
     run("xcrun", "lipo", "-create", *slices, "-output", macos)
     run("codesign", "--force", "--sign", "-", macos)
-    run("xcrun", "dsymutil", macos, "-o", macos_dsym)
+    run("xcrun", "dsymutil", macos, "-o", macos.with_suffix(".dSYM"))
     runtime_pc, slide, _ = run(macos).split()
     slide = int(slide, 16)
     if slide <= 0:
         raise RuntimeError("expected a positive slide from dyld")
     simulator = root / "ios-simulator-probe"
-    simulator_dsym = root / "ios-simulator-probe.dSYM"
     compile_probe(source, simulator, "iphonesimulator", ["-target", "arm64-apple-ios17.0-simulator"])
-    run("xcrun", "dsymutil", simulator, "-o", simulator_dsym)
+    run("xcrun", "dsymutil", simulator, "-o", simulator.with_suffix(".dSYM"))
+
+    generated = root / "dsym.cpp"
+    native_source = source.with_name("native.cpp").read_text()
+    templates = "\n".join(f"template int native_extra<{index}>(int);" for index in range(10000))
+    generated.write_text(f"{source.read_text()}\n{native_source}\n{templates}\n")
+    large = root / "macos-large-probe"
+    compile_probe(generated, large, "macosx", ["-arch", "arm64"])
+    run("xcrun", "dsymutil", large, "-o", large.with_suffix(".dSYM"))
+
+    swift = root / "macos-swift-probe"
+    swift_obj = swift.with_suffix(".o")
+    run("xcrun", "swiftc", "-O", "-g", "-module-name", "DsymProbe", "-emit-object",
+        source.with_suffix(".swift"), "-o", swift_obj)
+    run("xcrun", "swiftc", swift_obj, "-o", swift)
+    run("xcrun", "dsymutil", swift, "-o", swift.with_suffix(".dSYM"))
+
     return {"xcode": run("xcodebuild", "-version").splitlines(),
-            "fixtures": [extract_and_check(inspector, macos, macos_dsym, "arm64", slide, int(runtime_pc, 16)),
-                         extract_and_check(inspector, macos, macos_dsym, "x86_64", slide),
-                         extract_and_check(inspector, simulator, simulator_dsym, "arm64", slide)]}
+            "fixtures": [check(inspector, macos, "arm64", slide, int(runtime_pc, 16)),
+                         check(inspector, macos, "x86_64", slide),
+                         check(inspector, simulator, "arm64", slide),
+                         check(inspector, large, "arm64", slide, measure_workers=True),
+                         check(inspector, swift, "arm64", slide, symbol_pattern=r"_\$s.*swiftProbe.*F",
+                               function="swiftProbe", source_file="dsym.swift")]}
 
 
 if __name__ == "__main__":

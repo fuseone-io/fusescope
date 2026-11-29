@@ -134,6 +134,9 @@ func readELF(input []byte, query request, output *result) (*dwarf.Data, error) {
 	default:
 		return nil, reject("address kind does not match ELF")
 	}
+	if file.Section(".debug_info") == nil {
+		return nil, reject("ELF is missing DWARF debug information")
+	}
 	return file.DWARF()
 }
 

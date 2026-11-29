@@ -207,28 +207,119 @@ These measurements apply to this host and fixture family.
 For both `-O2` builds, the NDK's `llvm-addr2line -f -i` reports
 `_Z13native_inlinei` at line 7 followed by `native_leaf` at line 11. At the same
 address the inspector reports `native_leaf` with line 7. This identifies a
-specific inline attribution gap for the production index. Thumb addresses,
-real Android tombstones and larger application artifacts remain to be measured.
+specific inline attribution gap for the production index. Real Android tombstones and larger application artifacts remain to be measured.
+
+## Larger Android artifacts, Thumb and separate debug files
+
+The NDK recipe also builds 25,000-template ARM32 Thumb and ARM64 shared
+objects at both optimization levels. Each build produces a full ELF, a
+full ELF with zlib DWARF, a stripped executable image and a separate debug
+file. The worker run verifies that the stripped image has no usable DWARF,
+then compares function, file, line, build ID and index dimensions across
+the three debug-bearing artifacts. For Thumb, the harness obtains the
+odd-valued symbol from `readelf` and clears its instruction-state bit when
+constructing the code PC. The inspector still consumes the Android relative
+code PC directly.
+
+```sh
+for target in arm-thumb arm64; do
+  out="/tmp/native-symbol-ndk-25000-$target"
+  NATIVE_SYMBOL_TEMPLATE_COUNT=25000 \
+    bash docs/adr/0011-experiments/generate-cpp.sh "$out" "$ANDROID_NDK_HOME" "$target"
+  python3 docs/adr/0011-experiments/measure-workers.py "$out" "$target" --separate-debug > "$out/results.json"
+done
+```
+
+The [Thumb report](ndk-25000-arm-thumb-results.json) and
+[ARM64 report](ndk-25000-arm64-results.json) contain 420 worker inspections
+and 12 template-name probes. At `-O0` the full files were 7.8 and 9.3 MiB,
+with indexes of about 12.7 MiB and about 175,000 line ranges. The same
+recipe with `NATIVE_SYMBOL_TEMPLATE_COUNT=30000` rejected both `-O0` builds
+at the 200,000 line-range cap. All 12 debug-bearing 25,000-template
+artifacts passed additional CLI checks with 16 MiB raw-file and 32 MiB
+decoded-section budgets. This workload increases size and range count on
+owned fixture code. A release build from a representative Android app
+and a real tombstone remain acceptance inputs.
+
+## Xcode executable and dSYM pairs
+
+Run on macOS ARM64 with Xcode selected:
+
+```sh
+python3 docs/adr/0011-experiments/measure-dsym.py /tmp/native-symbol-dsym
+```
+
+The job builds an optimized universal macOS executable and an ARM64 iOS
+simulator executable, compares their slice UUIDs against the paired dSYMs,
+then uses Xcode's `lipo` to extract universal members. The ARM64 macOS
+lookup uses the PC and positive ASLR slide reported by the running owned
+fixture. The x86_64 and simulator lookups apply the same slide as a synthetic
+input. All require function/file/line and rejection of wrong UUID and
+architecture. An initial pass used
+[Xcode 16.4, build 16F6](https://github.com/fuseone-io/fusescope/actions/runs/46288435667).
+A real iOS crash through the collector remains an acceptance test.
+
+The expanded job measures an optimized C++ dSYM with 10,000 explicit template
+instantiations at widths 1, 2 and 4. On macOS the report records the maximum
+observed individual worker peak RSS using `/usr/bin/time -l`. The Swift fixture
+checks the DWARF display name against an independently located linkage name
+from `nm`.
+
+## Index and admission proposal
+
+Store a versioned, immutable per-build index with interned file and function
+names, sorted address intervals and shared inline-chain records. A lookup
+returns the innermost function with its execution line, then its callers
+with their call-site locations. Resolve `DW_AT_abstract_origin`,
+`DW_AT_specification` and `DW_AT_call_file`/`DW_AT_call_line` during indexing.
+Preserve a linkage name when available and keep general C++/Swift demangling
+outside the first implementation. Where inline attribution is unavailable,
+return the concrete frame with an unresolved source location rather than
+assigning the inline body's line to its caller. Keep compiler-derived
+identities separate from content digests and provenance, as in ADR 0011.
+
+The pilot input allowlist is little-endian ELF64 AArch64 and ELF32 ARM
+(including Thumb, using code PCs), with GNU build ID and plain or standard
+zlib DWARF 4/5. For Apple use thin ARM64/x86_64 Mach-O members with UUID
+and plain DWARF, limited to the Xcode versions and DWARF variants verified
+in CI. Extract universal slices on the uploader. Reassess GNU `.zdebug`,
+zstd, big endian, split DWARF and archive intake separately.
+
+| Resource | Proposed pilot limit |
+|---|---:|
+| Raw member / declared decoded sections | 16 MiB / 32 MiB |
+| ELF/Mach-O headers | 4,096 |
+| DWARF entries, function intervals and line intervals | 200,000 each |
+| Serialized index | 16 MiB |
+| Worker CPU / elapsed time | 5 s / 10 s |
+| Worker hard memory limit | 256 MiB in an isolated process cgroup |
+| Concurrent workers | 1 per pilot pod, increased only after capacity tests |
+
+The prototype enforces file/header/range limits and the experiment uses OS
+CPU/time limits. The hard memory and serialized-index caps above are P2
+requirements and must be exercised with load and cleanup tests. Validate
+the allowlist and these limits with representative Android and Xcode
+artifacts and record the maintainer decision before production rollout.
 
 ## Supported evidence and remaining P1 work
 
 - Tested: little-endian ELF64 x86_64 and ELF32 x86, DWARF 4/5, standard ELF zlib compression,
   separate debug files, GNU build IDs; NDK ARM32 and ARM64 shared objects
-  with DWARF 5 and zlib compression; thin Mach-O64 ARM64 with embedded Go
+  with DWARF 5, Thumb code PCs and separate debug files; thin Mach-O64 ARM64 with embedded Go
   DWARF and UUID; identity/ABI mismatch, slide underflow, truncated metadata,
   symbol count/size bombs and missing debug information.
-- Not established: NDK Thumb and separate debug files, big-endian inputs,
-  fat Mach-O extraction, legacy GNU `.zdebug`, zstd, C++/Swift demangling,
+- Not established: large Android app releases, big-endian inputs,
+  runtime universal archive intake, legacy GNU `.zdebug`, zstd, C++/Swift demangling,
   optimized/inline-frame fidelity or supplementary/split DWARF. Unsupported
   envelopes in the prototype are rejected, not advertised as production support.
-- This cross-built Go Mach-O is not an Xcode dSYM. macOS/Xcode executable/dSYM
-  UUID matching, multi-slice extraction, ASLR and real iOS crash acceptance
-  remain required. Linux fixtures do not close F/G.
+- Xcode-generated dSYMs validate UUID/architecture and ASLR normalization on
+  the macOS and simulator fixtures. A real iOS crash on the collector path
+  remains necessary for F/G acceptance.
 - Before closing P1 or setting production admission, measure larger Android
   application debug artifacts, Xcode dSYM artifacts and inline-heavy inputs.
-  Extend the concurrency measurements to Xcode and choose a production index
-  and naming strategy and an explicit supported-format matrix. Retain rejection
-  and fuzz tests when moving adapters into the shared implementation.
+  Extend the concurrency measurements to Xcode and verify the proposed
+  index and admission limits. Retain rejection and fuzz tests when moving
+  adapters into the shared implementation.
 - Candidate digest/context verification, stripped-binary validation,
   organization isolation, quotas, admin deletion warnings, index lifecycle,
   collector intake and actual Gradle upload are P2/P3 and #441 work. This CLI's
