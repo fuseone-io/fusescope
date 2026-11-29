@@ -72,3 +72,27 @@ jobs:
             ${{ runner.temp }}/native-symbol-cpp/toolchain.txt
           if-no-files-found: error
           retention-days: 14
+  xcode-dsym:
+    needs: authorize
+    if: needs.authorize.outputs.run == 'true'
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.authorize.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Xcode dSYM slices and address normalization
+        run: |
+          mkdir -p "$RUNNER_TEMP/native-symbol-dsym"
+          python3 docs/adr/0011-experiments/measure-dsym.py "$RUNNER_TEMP/native-symbol-dsym" > "$RUNNER_TEMP/native-symbol-dsym/results.json"
+          cat "$RUNNER_TEMP/native-symbol-dsym/results.json"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: native-symbol-xcode-measurements
+          path: ${{ runner.temp }}/native-symbol-dsym/results.json
+          if-no-files-found: error
+          retention-days: 14
