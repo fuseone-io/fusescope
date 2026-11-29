@@ -1,6 +1,6 @@
 # 0013 · RUM session replay
 
-- Status: proposed
+- Status: accepted
 - Deciders: FuseOne maintainers
 - Issue: [#192](https://github.com/fuseone-io/fusescope/issues/192)
 - Related: [ADR 0003](0003-real-user-monitoring.md) and [ADR 0010](0010-single-ingress.md)
@@ -101,9 +101,9 @@ recording size, batch count, player egress, client CPU and memory,
 expiry lag and quota behavior. Establish deployment and client overhead
 budgets from those measurements before expanding sampling or retention.
 
-## Review and acceptance
+## Future pilot acceptance
 
-Accepting this ADR decides the architecture and conditions for a future
+The maintainers accepted the architecture and conditions for a future
 pilot. Authorize implementation in a separate issue after agreeing on the
 pilot audience, ownership and cost budget. A pilot's acceptance includes
 privacy and consent tests, origin isolation, cross-organization access
