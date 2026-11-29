@@ -1,0 +1,379 @@
+{
+  "toolchain": [
+    "C++ template instantiations: 25000",
+    "Pkg.Desc = Android NDK",
+    "Pkg.Revision = 27.3.13750724",
+    "Pkg.BaseRevision = 27.3.13750724",
+    "Pkg.ReleaseName = r27d",
+    "Android API 21, architecture arm64",
+    "Android (13691557, +pgo, +bolt, +lto, +mlgo, based on r522817d) clang version 18.0.4 (https://android.googlesource.com/toolchain/llvm-project d8003a456d14a3deb8054cdaa529ffbf02d9b262)",
+    "llvm-objcopy, compatible with GNU objcopy",
+    "go version go1.26.10 linux/amd64",
+    "Linux 7.2.15-76070215-generic x86_64 GNU/Linux"
+  ],
+  "limits": {
+    "per_worker_cpu_seconds": 5,
+    "per_worker_virtual_bytes": 4294967296,
+    "batch_wall_seconds": 10,
+    "gomemlimit": "256MiB",
+    "rss_sampling_ms": 2
+  },
+  "fixtures": [
+    {
+      "template_probe": {
+        "linkage_name": "_Z12native_extraILi42EEii",
+        "dwarf_name": "native_extra<42>",
+        "file": "large-native.cpp",
+        "line": 1
+      },
+      "fixture": "cpp-o0.so",
+      "sha256": "ceffc1d8d0a4f76615f3acba626e8cf5f644e419a792bf5253db4139585f498d",
+      "file_bytes": 9784072,
+      "concurrency": [
+        {
+          "width": 1,
+          "rounds": 5,
+          "wall_ns_median": 132602753,
+          "sampled_peak_aggregate_rss_kib": 73684,
+          "inspect_ns_median": 107001485,
+          "allocated_bytes_median": 136404472,
+          "index_json_bytes": 13289300,
+          "functions": 25001,
+          "line_ranges": 175005,
+          "identity": "669a395dd7d54f06e89ddef55dca350af80c0bcc",
+          "function": "native_leaf",
+          "file": "large-native.cpp",
+          "line": 10
+        },
+        {
+          "width": 2,
+          "rounds": 5,
+          "wall_ns_median": 138526873,
+          "sampled_peak_aggregate_rss_kib": 139696,
+          "inspect_ns_median": 110874020,
+          "allocated_bytes_median": 136404712,
+          "index_json_bytes": 13289300,
+          "functions": 25001,
+          "line_ranges": 175005,
+          "identity": "669a395dd7d54f06e89ddef55dca350af80c0bcc",
+          "function": "native_leaf",
+          "file": "large-native.cpp",
+          "line": 10
+        },
+        {
+          "width": 4,
+          "rounds": 5,
+          "wall_ns_median": 169668480,
+          "sampled_peak_aggregate_rss_kib": 277156,
+          "inspect_ns_median": 136692017,
+          "allocated_bytes_median": 136399448,
+          "index_json_bytes": 13289300,
+          "functions": 25001,
+          "line_ranges": 175005,
+          "identity": "669a395dd7d54f06e89ddef55dca350af80c0bcc",
+          "function": "native_leaf",
+          "file": "large-native.cpp",
+          "line": 10
+        }
+      ],
+      "uncompressed_file_bytes": 9784072,
+      "whole_file_expansion_ratio": 1.0
+    },
+    {
+      "template_probe": {
+        "linkage_name": "_Z12native_extraILi42EEii",
+        "dwarf_name": "native_extra<42>",
+        "file": "large-native.cpp",
+        "line": 1
+      },
+      "fixture": "cpp-o0-zlib.so",
+      "sha256": "f2161560c493b81064446a4ee694c6fcb6d515b5685314b430fc4309041bbe64",
+      "file_bytes": 6414736,
+      "concurrency": [
+        {
+          "width": 1,
+          "rounds": 5,
+          "wall_ns_median": 141285710,
+          "sampled_peak_aggregate_rss_kib": 70800,
+          "inspect_ns_median": 118532007,
+          "allocated_bytes_median": 136850504,
+          "index_json_bytes": 13289300,
+          "functions": 25001,
+          "line_ranges": 175005,
+          "identity": "669a395dd7d54f06e89ddef55dca350af80c0bcc",
+          "function": "native_leaf",
+          "file": "large-native.cpp",
+          "line": 10
+        },
+        {
+          "width": 2,
+          "rounds": 5,
+          "wall_ns_median": 145647727,
+          "sampled_peak_aggregate_rss_kib": 138196,
+          "inspect_ns_median": 121200222,
+          "allocated_bytes_median": 136850656,
+          "index_json_bytes": 13289300,
+          "functions": 25001,
+          "line_ranges": 175005,
+          "identity": "669a395dd7d54f06e89ddef55dca350af80c0bcc",
+          "function": "native_leaf",
+          "file": "large-native.cpp",
+          "line": 10
+        },
+        {
+          "width": 4,
+          "rounds": 5,
+          "wall_ns_median": 161149700,
+          "sampled_peak_aggregate_rss_kib": 264260,
+          "inspect_ns_median": 133409253,
+          "allocated_bytes_median": 136848180,
+          "index_json_bytes": 13289300,
+          "functions": 25001,
+          "line_ranges": 175005,
+          "identity": "669a395dd7d54f06e89ddef55dca350af80c0bcc",
+          "function": "native_leaf",
+          "file": "large-native.cpp",
+          "line": 10
+        }
+      ],
+      "uncompressed_file_bytes": 9784072,
+      "whole_file_expansion_ratio": 1.5252493633409077
+    },
+    {
+      "template_probe": {
+        "linkage_name": "_Z12native_extraILi42EEii",
+        "dwarf_name": "native_extra<42>",
+        "file": "large-native.cpp",
+        "line": 1
+      },
+      "fixture": "cpp-o0.debug",
+      "sha256": "dcdc8c51dea49e12950791adf3be90c219963d699fbf7eca6daedfbd3ee57ed9",
+      "file_bytes": 6150416,
+      "concurrency": [
+        {
+          "width": 1,
+          "rounds": 5,
+          "wall_ns_median": 129358883,
+          "sampled_peak_aggregate_rss_kib": 77216,
+          "inspect_ns_median": 107863629,
+          "allocated_bytes_median": 136404568,
+          "index_json_bytes": 13289300,
+          "functions": 25001,
+          "line_ranges": 175005,
+          "identity": "669a395dd7d54f06e89ddef55dca350af80c0bcc",
+          "function": "native_leaf",
+          "file": "large-native.cpp",
+          "line": 10
+        },
+        {
+          "width": 2,
+          "rounds": 5,
+          "wall_ns_median": 136402330,
+          "sampled_peak_aggregate_rss_kib": 149900,
+          "inspect_ns_median": 112929477,
+          "allocated_bytes_median": 136404864,
+          "index_json_bytes": 13289300,
+          "functions": 25001,
+          "line_ranges": 175005,
+          "identity": "669a395dd7d54f06e89ddef55dca350af80c0bcc",
+          "function": "native_leaf",
+          "file": "large-native.cpp",
+          "line": 10
+        },
+        {
+          "width": 4,
+          "rounds": 5,
+          "wall_ns_median": 152702057,
+          "sampled_peak_aggregate_rss_kib": 282020,
+          "inspect_ns_median": 124123214,
+          "allocated_bytes_median": 136404672,
+          "index_json_bytes": 13289300,
+          "functions": 25001,
+          "line_ranges": 175005,
+          "identity": "669a395dd7d54f06e89ddef55dca350af80c0bcc",
+          "function": "native_leaf",
+          "file": "large-native.cpp",
+          "line": 10
+        }
+      ]
+    },
+    {
+      "template_probe": {
+        "linkage_name": "_Z12native_extraILi42EEii",
+        "dwarf_name": "native_extra<42>",
+        "file": "large-native.cpp",
+        "line": 3
+      },
+      "fixture": "cpp-o2.so",
+      "sha256": "8a34b0f42db86381a8710899a2e02c36d09a970f7855fd435fc5887a559acf13",
+      "file_bytes": 9487296,
+      "concurrency": [
+        {
+          "width": 1,
+          "rounds": 5,
+          "wall_ns_median": 84655569,
+          "sampled_peak_aggregate_rss_kib": 40640,
+          "inspect_ns_median": 61788530,
+          "allocated_bytes_median": 77573872,
+          "index_json_bytes": 5039100,
+          "functions": 25001,
+          "line_ranges": 50002,
+          "identity": "9c773f4112a69b08d232b9a5aeaea5b657b1996c",
+          "function": "native_leaf",
+          "file": "large-native.cpp",
+          "line": 7
+        },
+        {
+          "width": 2,
+          "rounds": 5,
+          "wall_ns_median": 86034075,
+          "sampled_peak_aggregate_rss_kib": 76120,
+          "inspect_ns_median": 61618751,
+          "allocated_bytes_median": 77574304,
+          "index_json_bytes": 5039100,
+          "functions": 25001,
+          "line_ranges": 50002,
+          "identity": "9c773f4112a69b08d232b9a5aeaea5b657b1996c",
+          "function": "native_leaf",
+          "file": "large-native.cpp",
+          "line": 7
+        },
+        {
+          "width": 4,
+          "rounds": 5,
+          "wall_ns_median": 98005187,
+          "sampled_peak_aggregate_rss_kib": 136980,
+          "inspect_ns_median": 68260854,
+          "allocated_bytes_median": 77579040,
+          "index_json_bytes": 5039100,
+          "functions": 25001,
+          "line_ranges": 50002,
+          "identity": "9c773f4112a69b08d232b9a5aeaea5b657b1996c",
+          "function": "native_leaf",
+          "file": "large-native.cpp",
+          "line": 7
+        }
+      ],
+      "uncompressed_file_bytes": 9487296,
+      "whole_file_expansion_ratio": 1.0
+    },
+    {
+      "template_probe": {
+        "linkage_name": "_Z12native_extraILi42EEii",
+        "dwarf_name": "native_extra<42>",
+        "file": "large-native.cpp",
+        "line": 3
+      },
+      "fixture": "cpp-o2-zlib.so",
+      "sha256": "d18d199cbb850709f8ef6799156bfa2c3db10b737636ecd37754537b0d6a7795",
+      "file_bytes": 5921672,
+      "concurrency": [
+        {
+          "width": 1,
+          "rounds": 5,
+          "wall_ns_median": 89433582,
+          "sampled_peak_aggregate_rss_kib": 33360,
+          "inspect_ns_median": 71081794,
+          "allocated_bytes_median": 78068792,
+          "index_json_bytes": 5039100,
+          "functions": 25001,
+          "line_ranges": 50002,
+          "identity": "9c773f4112a69b08d232b9a5aeaea5b657b1996c",
+          "function": "native_leaf",
+          "file": "large-native.cpp",
+          "line": 7
+        },
+        {
+          "width": 2,
+          "rounds": 5,
+          "wall_ns_median": 93950168,
+          "sampled_peak_aggregate_rss_kib": 65368,
+          "inspect_ns_median": 75159641,
+          "allocated_bytes_median": 78073640,
+          "index_json_bytes": 5039100,
+          "functions": 25001,
+          "line_ranges": 50002,
+          "identity": "9c773f4112a69b08d232b9a5aeaea5b657b1996c",
+          "function": "native_leaf",
+          "file": "large-native.cpp",
+          "line": 7
+        },
+        {
+          "width": 4,
+          "rounds": 5,
+          "wall_ns_median": 102475910,
+          "sampled_peak_aggregate_rss_kib": 114976,
+          "inspect_ns_median": 78788130,
+          "allocated_bytes_median": 78076476,
+          "index_json_bytes": 5039100,
+          "functions": 25001,
+          "line_ranges": 50002,
+          "identity": "9c773f4112a69b08d232b9a5aeaea5b657b1996c",
+          "function": "native_leaf",
+          "file": "large-native.cpp",
+          "line": 7
+        }
+      ],
+      "uncompressed_file_bytes": 9487296,
+      "whole_file_expansion_ratio": 1.6021312899464881
+    },
+    {
+      "template_probe": {
+        "linkage_name": "_Z12native_extraILi42EEii",
+        "dwarf_name": "native_extra<42>",
+        "file": "large-native.cpp",
+        "line": 3
+      },
+      "fixture": "cpp-o2.debug",
+      "sha256": "f3181a72e99a36f5e32383739903a6d1c41690c32ce24babf4c7e3127237d0c0",
+      "file_bytes": 6640080,
+      "concurrency": [
+        {
+          "width": 1,
+          "rounds": 5,
+          "wall_ns_median": 80017068,
+          "sampled_peak_aggregate_rss_kib": 34296,
+          "inspect_ns_median": 61318286,
+          "allocated_bytes_median": 77579496,
+          "index_json_bytes": 5039100,
+          "functions": 25001,
+          "line_ranges": 50002,
+          "identity": "9c773f4112a69b08d232b9a5aeaea5b657b1996c",
+          "function": "native_leaf",
+          "file": "large-native.cpp",
+          "line": 7
+        },
+        {
+          "width": 2,
+          "rounds": 5,
+          "wall_ns_median": 82529031,
+          "sampled_peak_aggregate_rss_kib": 67968,
+          "inspect_ns_median": 62110526,
+          "allocated_bytes_median": 77579392,
+          "index_json_bytes": 5039100,
+          "functions": 25001,
+          "line_ranges": 50002,
+          "identity": "9c773f4112a69b08d232b9a5aeaea5b657b1996c",
+          "function": "native_leaf",
+          "file": "large-native.cpp",
+          "line": 7
+        },
+        {
+          "width": 4,
+          "rounds": 5,
+          "wall_ns_median": 88439665,
+          "sampled_peak_aggregate_rss_kib": 123224,
+          "inspect_ns_median": 68145416,
+          "allocated_bytes_median": 77579624,
+          "index_json_bytes": 5039100,
+          "functions": 25001,
+          "line_ranges": 50002,
+          "identity": "9c773f4112a69b08d232b9a5aeaea5b657b1996c",
+          "function": "native_leaf",
+          "file": "large-native.cpp",
+          "line": 7
+        }
+      ]
+    }
+  ]
+}
