@@ -56,14 +56,28 @@ def extract_and_check(inspector, executable, dsym, arch, slide, runtime_pc=None)
             "dsym_sha256": hashlib.sha256(thin.read_bytes()).hexdigest(), "inspection": sample}
 
 
+def compile_probe(source, executable, sdk, target):
+    compiler = ["xcrun", "--sdk", sdk, "clang++", *target,
+                "-isysroot", run("xcrun", "--sdk", sdk, "--show-sdk-path").strip()]
+    # dsymutil needs the object named by the linked executable's debug map.
+    obj = executable.with_suffix(".o")
+    run(*compiler, "-g", "-gdwarf-4", "-O2", "-c", source, "-o", obj)
+    run(*compiler, obj, "-o", executable)
+
+
 def measure(source, root):
     root.mkdir(parents=True, exist_ok=True)
     inspector = root / "inspect"
     run("go", "build", "-o", inspector, source.parent.parent)
     macos = root / "macos-probe"
     macos_dsym = root / "macos-probe.dSYM"
-    run("xcrun", "--sdk", "macosx", "clang++", "-arch", "arm64", "-arch", "x86_64",
-        "-g", "-gdwarf-4", "-O2", source, "-o", macos)
+    slices = []
+    for arch in ("arm64", "x86_64"):
+        binary = root / f"macos-probe-{arch}"
+        compile_probe(source, binary, "macosx", ["-arch", arch])
+        slices.append(binary)
+    run("xcrun", "lipo", "-create", *slices, "-output", macos)
+    run("codesign", "--force", "--sign", "-", macos)
     run("xcrun", "dsymutil", macos, "-o", macos_dsym)
     runtime_pc, slide, _ = run(macos).split()
     slide = int(slide, 16)
@@ -71,9 +85,7 @@ def measure(source, root):
         raise RuntimeError("expected a positive slide from dyld")
     simulator = root / "ios-simulator-probe"
     simulator_dsym = root / "ios-simulator-probe.dSYM"
-    run("xcrun", "--sdk", "iphonesimulator", "clang++",
-        "-isysroot", run("xcrun", "--sdk", "iphonesimulator", "--show-sdk-path").strip(),
-        "-target", "arm64-apple-ios17.0-simulator", "-g", "-gdwarf-4", "-O2", source, "-o", simulator)
+    compile_probe(source, simulator, "iphonesimulator", ["-target", "arm64-apple-ios17.0-simulator"])
     run("xcrun", "dsymutil", simulator, "-o", simulator_dsym)
     return {"xcode": run("xcodebuild", "-version").splitlines(),
             "fixtures": [extract_and_check(inspector, macos, macos_dsym, "arm64", slide, int(runtime_pc, 16)),
