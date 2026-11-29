@@ -328,7 +328,7 @@ to `dsym.swift:3`, with the probe located independently through `nm` and
 `swift-demangle`. The [Xcode report](xcode-results.json) contains hashes,
 UUIDs, per-width timings and memory measurements.
 
-## Index and admission proposal
+## Pilot admission decision and index design
 
 Store a versioned, immutable per-build index with interned file and function
 names, sorted address intervals and shared inline-chain records. A lookup
@@ -347,11 +347,11 @@ and plain DWARF, limited to the Xcode versions and DWARF variants verified
 in CI. Extract universal slices on the uploader. Reassess GNU `.zdebug`,
 zstd, big endian, split DWARF and archive intake separately.
 
-| Resource | Proposed pilot limit |
+| Resource | Pilot limit |
 |---|---:|
 | Raw member / declared decoded sections | 16 MiB / 32 MiB |
 | ELF/Mach-O headers | 4,096 |
-| DWARF entry traversal | 300,000, pending maintainer approval |
+| DWARF entry traversal | 300,000 |
 | Function intervals and line intervals | 200,000 each |
 | Serialized index | 16 MiB |
 | Worker CPU / elapsed time | 5 s / 10 s |
@@ -361,10 +361,13 @@ zstd, big endian, split DWARF and archive intake separately.
 The prototype enforces file/header/range limits and the experiment uses OS
 CPU/time limits. The hard memory and serialized-index caps above are P2
 requirements and must be exercised with load and cleanup tests. The public
-Android and Xcode measurements inform the proposed allowlist and budgets.
-Record the maintainer decision before starting P2.
+Android and Xcode measurements inform the allowlist and budgets. The
+maintainer approved the 300,000-entry traversal cap, the 200,000 caps on
+function and line intervals, and the 16 MiB raw and 32 MiB decoded ceilings
+for the pilot. The reference report preserves the earlier inspector's
+200,000-entry baseline and the separate 300,000-entry diagnostic.
 
-## Supported evidence and remaining P1 work
+## Supported evidence and P2 handoff
 
 - Tested: little-endian ELF64 x86_64 and ELF32 x86, DWARF 4/5, standard ELF zlib compression,
   separate debug files, GNU build IDs; NDK ARM32 and ARM64 shared objects
@@ -379,13 +382,13 @@ Record the maintainer decision before starting P2.
 - Xcode-generated dSYMs validate UUID/architecture and ASLR normalization on
   the macOS and simulator fixtures. A real iOS crash on the collector path
   remains necessary for F/G acceptance.
-- Review the proposed admission limits against the Android and Xcode
-  measurements before closing P1. Carry the optimized inline reference
-  into the production index work. Retain rejection and fuzz tests when
-  moving adapters into the shared implementation.
+- Carry the approved admission limits and optimized inline reference into
+  the production index work. Retain rejection and fuzz tests when moving
+  adapters into the shared implementation.
 - Candidate digest/context verification, stripped-binary validation,
   organization isolation, quotas, admin deletion warnings, index lifecycle,
   collector intake and actual Gradle upload are P2/P3 and #441 work. This CLI's
   declared build ID or UUID is not proof that an uploader owns a binary.
 
-P1 remains open pending maintainer review of the measured formats and budgets.
+P1 evidence and the pilot admission decision are recorded here for review
+with the stacked ADR and experiment PRs.
