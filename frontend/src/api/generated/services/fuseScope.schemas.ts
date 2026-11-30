@@ -9748,6 +9748,27 @@ export interface OnboardingtypesIngestionDTO {
 	 * @description Base URL for OTLP/HTTP exporters (OTEL_EXPORTER_OTLP_ENDPOINT); /v1/traces, /v1/metrics and /v1/logs are appended.
 	 */
 	otlpHttpEndpoint: string;
+	/**
+	 * @type string,null
+	 * @description global.rum_ingestion_url, when set.
+	 */
+	rumConfigUrl: string | null;
+	/**
+	 * @type boolean
+	 * @description True when no RUM URL is configured and the UI origin is only a guess.
+	 */
+	rumDerived: boolean;
+	/**
+	 * @type string
+	 * @description Base URL of the collector RUM listener. Empty when derived: clients should use their UI origin as an unverified reverse-proxy guess.
+	 */
+	rumEndpoint: string;
+	/**
+	 * @type string,null
+	 * @description Organization RUM URL override.
+	 */
+	rumOrganizationUrl: string | null;
+	rumSource: OnboardingtypesIngestionSourceDTO;
 	source: OnboardingtypesIngestionSourceDTO;
 }
 
@@ -9869,6 +9890,11 @@ export interface OnboardingtypesUpdatableIngestionDTO {
 	 * @description OTLP/HTTP base URL, e.g. https://otlp.example.com or http://collector:4318. Empty removes the override.
 	 */
 	ingestionUrl: string;
+	/**
+	 * @type string,null
+	 * @description Independent RUM base URL. Omit to preserve the override; empty removes it. A trailing /rum/v1 is normalized away.
+	 */
+	rumUrl?: string | null;
 }
 
 export interface PreferencetypesValueDTO {
@@ -12207,12 +12233,13 @@ export interface RumtypesViewEventDTO {
 	spanId: string;
 }
 
-export enum RumtypesVitalNameDTO {
+export enum RumtypesTimelineVitalNameDTO {
 	lcp = 'lcp',
 	inp = 'inp',
 	cls = 'cls',
 	fcp = 'fcp',
 	ttfb = 'ttfb',
+	app_start = 'app_start',
 }
 export enum RumtypesVitalRatingDTO {
 	good = 'good',
@@ -12220,7 +12247,7 @@ export enum RumtypesVitalRatingDTO {
 	poor = 'poor',
 }
 export interface RumtypesVitalEventDTO {
-	name: RumtypesVitalNameDTO;
+	name: RumtypesTimelineVitalNameDTO;
 	rating: RumtypesVitalRatingDTO;
 	/**
 	 * @type number
@@ -12763,6 +12790,13 @@ export interface RumtypesReleaseMarkerDTO {
 	release: string;
 }
 
+export enum RumtypesVitalNameDTO {
+	lcp = 'lcp',
+	inp = 'inp',
+	cls = 'cls',
+	fcp = 'fcp',
+	ttfb = 'ttfb',
+}
 export interface RumtypesVitalSeriesPointDTO {
 	/**
 	 * @type number
