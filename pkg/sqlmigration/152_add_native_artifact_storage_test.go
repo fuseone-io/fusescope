@@ -2,8 +2,8 @@ package sqlmigration
 
 import (
 	"context"
-	"errors"
 	"io"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync/atomic"
@@ -164,12 +164,12 @@ func (store *faultyNativeStorage) Put(ctx context.Context, key string, content i
 type failingNativeReader struct{}
 
 func (failingNativeReader) Read([]byte) (int, error) {
-	return 0, errors.New("injected upload failure")
+	return 0, io.ErrUnexpectedEOF
 }
 
 func (store *faultyNativeStorage) Delete(ctx context.Context, key string) error {
 	if store.failDelete {
-		return errors.New("injected cleanup failure")
+		return os.ErrPermission
 	}
 	return store.SourceMapStorage.Delete(ctx, key)
 }
