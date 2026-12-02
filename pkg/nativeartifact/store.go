@@ -73,14 +73,34 @@ func NewStore(store sqlstore.SQLStore) *Store {
 // validated by intake. A repeated digest reuses the candidate and each
 // distinct uploader/context retains its first upload time.
 func (store *Store) Record(ctx context.Context, orgID valuer.UUID, key BinaryKey, digest string, size int64, origin UploadContext) (*Candidate, error) {
+	if err := validateCandidate(orgID, key, digest, size, origin); err != nil {
+		return nil, err
+	}
+	var candidate *Candidate
+	err := store.sqlstore.RunInTxCtx(ctx, nil, func(ctx context.Context) error {
+		var err error
+		candidate, err = recordCandidate(ctx, store.sqlstore.BunDBCtx(ctx), orgID, key, digest, size, origin)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return candidate, nil
+}
+
+func validateCandidate(orgID valuer.UUID, key BinaryKey, digest string, size int64, origin UploadContext) error {
 	if orgID.IsZero() || !validKey(key) || len(digest) != 64 || !canonicalHex(digest) || size <= 0 {
-		return nil, errors.NewInvalidInputf(errInvalidCandidate, "invalid native artifact metadata")
+		return errors.NewInvalidInputf(errInvalidCandidate, "invalid native artifact metadata")
 	}
 	if strings.TrimSpace(origin.Uploader) == "" || len(origin.Uploader) > maxUploadContextFieldBytes ||
 		len(origin.Release) > maxUploadContextFieldBytes || len(origin.Service) > maxUploadContextFieldBytes {
-		return nil, errors.NewInvalidInputf(errInvalidCandidate, "invalid native artifact upload context")
+		return errors.NewInvalidInputf(errInvalidCandidate, "invalid native artifact upload context")
 	}
 
+	return nil
+}
+
+func recordCandidate(ctx context.Context, db bun.IDB, orgID valuer.UUID, key BinaryKey, digest string, size int64, origin UploadContext) (*Candidate, error) {
 	now := time.Now().UTC()
 	candidate := &Candidate{
 		ID:        valuer.GenerateUUID(),
@@ -90,52 +110,45 @@ func (store *Store) Record(ctx context.Context, orgID valuer.UUID, key BinaryKey
 		Size:      size,
 		CreatedAt: now,
 	}
-	err := store.sqlstore.RunInTxCtx(ctx, nil, func(ctx context.Context) error {
-		db := store.sqlstore.BunDBCtx(ctx)
-		_, err := db.NewInsert().Model(candidate).
-			On("CONFLICT (org_id, kind, identity, architecture, digest) DO NOTHING").
-			Exec(ctx)
-		if err != nil {
-			return errors.WrapInternalf(err, errors.CodeInternal, "failed to record native artifact candidate")
-		}
-
-		err = candidatesFor(db, candidate, orgID, key).Where("digest = ?", digest).Scan(ctx)
-		if err != nil {
-			return errors.WrapInternalf(err, errors.CodeInternal, "failed to read native artifact candidate")
-		}
-		if candidate.Size != size {
-			return errors.NewInvalidInputf(errInvalidCandidate, "size differs from existing native artifact digest")
-		}
-
-		upload := &Upload{
-			CandidateID: candidate.ID,
-			Uploader:    origin.Uploader,
-			Release:     origin.Release,
-			Service:     origin.Service,
-			UploadedAt:  now,
-		}
-		if !origin.ApplicationID.IsZero() {
-			owned, err := db.NewSelect().Table("rum_application").
-				Where("org_id = ?", orgID).Where("id = ?", origin.ApplicationID).Exists(ctx)
-			if err != nil {
-				return errors.WrapInternalf(err, errors.CodeInternal, "failed to verify native artifact application")
-			}
-			if !owned {
-				return errors.NewInvalidInputf(errInvalidCandidate, "native artifact application is outside the organization")
-			}
-			upload.ApplicationID = origin.ApplicationID.StringValue()
-		}
-
-		_, err = db.NewInsert().Model(upload).
-			On("CONFLICT (candidate_id, uploader, application_id, release_name, service_name) DO NOTHING").
-			Exec(ctx)
-		if err != nil {
-			return errors.WrapInternalf(err, errors.CodeInternal, "failed to record native artifact upload provenance")
-		}
-		return nil
-	})
+	_, err := db.NewInsert().Model(candidate).
+		On("CONFLICT (org_id, kind, identity, architecture, digest) DO NOTHING").
+		Exec(ctx)
 	if err != nil {
-		return nil, err
+		return nil, errors.WrapInternalf(err, errors.CodeInternal, "failed to record native artifact candidate")
+	}
+
+	err = candidatesFor(db, candidate, orgID, key).Where("digest = ?", digest).Scan(ctx)
+	if err != nil {
+		return nil, errors.WrapInternalf(err, errors.CodeInternal, "failed to read native artifact candidate")
+	}
+	if candidate.Size != size {
+		return nil, errors.NewInvalidInputf(errInvalidCandidate, "size differs from existing native artifact digest")
+	}
+
+	upload := &Upload{
+		CandidateID: candidate.ID,
+		Uploader:    origin.Uploader,
+		Release:     origin.Release,
+		Service:     origin.Service,
+		UploadedAt:  now,
+	}
+	if !origin.ApplicationID.IsZero() {
+		owned, err := db.NewSelect().Table("rum_application").
+			Where("org_id = ?", orgID).Where("id = ?", origin.ApplicationID).Exists(ctx)
+		if err != nil {
+			return nil, errors.WrapInternalf(err, errors.CodeInternal, "failed to verify native artifact application")
+		}
+		if !owned {
+			return nil, errors.NewInvalidInputf(errInvalidCandidate, "native artifact application is outside the organization")
+		}
+		upload.ApplicationID = origin.ApplicationID.StringValue()
+	}
+
+	_, err = db.NewInsert().Model(upload).
+		On("CONFLICT (candidate_id, uploader, application_id, release_name, service_name) DO NOTHING").
+		Exec(ctx)
+	if err != nil {
+		return nil, errors.WrapInternalf(err, errors.CodeInternal, "failed to record native artifact upload provenance")
 	}
 	return candidate, nil
 }

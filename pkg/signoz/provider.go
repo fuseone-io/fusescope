@@ -284,6 +284,7 @@ func NewSQLMigrationProviderFactories(
 		sqlmigration.NewAddLeaseFactory(sqlschema),
 		sqlmigration.NewAddWatchdogFactory(sqlschema),
 		sqlmigration.NewAddNativeArtifactCandidatesFactory(sqlschema),
+		sqlmigration.NewAddNativeArtifactStorageFactory(sqlschema),
 	)
 }
 
