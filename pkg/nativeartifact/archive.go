@@ -6,7 +6,6 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
-	stderrors "errors"
 	"io"
 	"time"
 
@@ -111,7 +110,7 @@ func (archive *Archive) Admit(ctx context.Context, orgID valuer.UUID, quotaBytes
 	if err != nil {
 		if len(reservations) > 0 {
 			if cleanupErr := archive.discard(context.WithoutCancel(ctx), orgID, reservations); cleanupErr != nil {
-				err = stderrors.Join(err, cleanupErr)
+				err = errors.Join(err, cleanupErr)
 			}
 		}
 		return nil, err
@@ -124,7 +123,7 @@ func (archive *Archive) reserve(ctx context.Context, orgID valuer.UUID, quotaByt
 	err := archive.withOrgLock(ctx, orgID, func(ctx context.Context, tx bun.Tx) error {
 		var candidate Candidate
 		err := candidatesFor(tx, &candidate, orgID, key).Where("digest = ?", files[0].digest).Scan(ctx)
-		if err != nil && !stderrors.Is(err, sql.ErrNoRows) {
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return err
 		}
 		now := time.Now().UTC()
@@ -186,7 +185,7 @@ func (archive *Archive) publish(ctx context.Context, tx bun.Tx, candidate Candid
 	err = tx.NewSelect().Model(&reservation).
 		Where("org_id = ?", candidate.OrgID).Where("id = ?", reservationID).
 		Where("candidate_id IS NULL").Scan(ctx)
-	if stderrors.Is(err, sql.ErrNoRows) {
+	if errors.Is(err, sql.ErrNoRows) {
 		return errors.NewInternalf(errors.CodeInternal, "native artifact reservation is no longer available")
 	}
 	if err != nil {
@@ -202,7 +201,7 @@ func (archive *Archive) publish(ctx context.Context, tx bun.Tx, candidate Candid
 
 func matchingBlob(ctx context.Context, db bun.IDB, orgID, candidateID valuer.UUID, file archiveFile) (bool, error) {
 	blob, err := findBlob(ctx, db, orgID, candidateID, file.version)
-	if stderrors.Is(err, sql.ErrNoRows) {
+	if errors.Is(err, sql.ErrNoRows) {
 		return false, nil
 	}
 	if err != nil {
@@ -291,7 +290,7 @@ func (archive *Archive) discard(ctx context.Context, orgID valuer.UUID, reservat
 	}
 	return archive.withOrgLock(ctx, orgID, func(ctx context.Context, tx bun.Tx) error {
 		var blobs []artifactBlob
-		err := detachedBlobs(tx, orgID, &blobs).Where("id IN (?)", bun.In(ids)).Scan(ctx)
+		err := detachedBlobs(tx, orgID, &blobs).Where("id IN (?)", bun.List(ids)).Scan(ctx)
 		if err != nil {
 			return err
 		}
