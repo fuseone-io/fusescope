@@ -39,6 +39,7 @@ import (
 	"github.com/fuseone-io/fusescope/pkg/modules/serviceaccount"
 	"github.com/fuseone-io/fusescope/pkg/modules/tracedetail"
 	"github.com/fuseone-io/fusescope/pkg/modules/user"
+	"github.com/fuseone-io/fusescope/pkg/nativeartifact"
 	"github.com/fuseone-io/fusescope/pkg/pprof"
 	"github.com/fuseone-io/fusescope/pkg/prometheus"
 	"github.com/fuseone-io/fusescope/pkg/querier"
@@ -183,6 +184,8 @@ type Config struct {
 
 	// Archive config
 	Archive archive.Config `mapstructure:"archive"`
+
+	NativeArtifacts nativeartifact.Config `mapstructure:"nativeartifacts"`
 }
 
 func NewConfig(ctx context.Context, logger *slog.Logger, resolverConfig config.ResolverConfig) (Config, error) {
@@ -222,6 +225,7 @@ func NewConfig(ctx context.Context, logger *slog.Logger, resolverConfig config.R
 		tracedetail.NewConfigFactory(),
 		authz.NewConfigFactory(),
 		rumapplication.NewConfigFactory(),
+		nativeartifact.NewConfigFactory(),
 		dashboard.NewConfigFactory(),
 		onboarding.NewConfigFactory(),
 		retention.NewConfigFactory(),

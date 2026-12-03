@@ -43,6 +43,7 @@ import (
 	"github.com/fuseone-io/fusescope/pkg/modules/tag/impltag"
 	"github.com/fuseone-io/fusescope/pkg/modules/user/impluser"
 	"github.com/fuseone-io/fusescope/pkg/modules/watchdog/implwatchdog"
+	"github.com/fuseone-io/fusescope/pkg/nativeartifact"
 	"github.com/fuseone-io/fusescope/pkg/prometheus"
 	"github.com/fuseone-io/fusescope/pkg/querier"
 	"github.com/fuseone-io/fusescope/pkg/queryparser"
@@ -609,6 +610,7 @@ func New(
 		return nil, err
 	}
 
+	nativeArchive := nativeartifact.NewArchive(nativeartifact.NewStore(sqlstore), implrumapplication.NewStagedFileArtifactStorage(config.RUM.SourceMaps.Dir))
 	registry, err := factory.NewRegistry(
 		ctx,
 		instrumentation.Logger(),
@@ -628,6 +630,7 @@ func New(
 		factory.NewNamedService(factory.MustNewName("spanmappergroup"), implspanmapper.NewService(providerSettings, spanMapperModule, orgGetter)),
 		factory.NewNamedService(factory.MustNewName("authdomain"), implauthdomain.NewService(providerSettings, authDomainReconciler, config.AuthDomain.ReconcileInterval)),
 		factory.NewNamedService(factory.MustNewName("rumapplication"), implrumapplication.NewService(providerSettings, modules.RUMApplication, config.RUM)),
+		factory.NewNamedService(factory.MustNewName("nativeartifacts"), nativeartifact.NewRetentionService(providerSettings, nativeArchive, config.NativeArtifacts)),
 		factory.NewNamedService(factory.MustNewName("watchdog"), watchdogService),
 	)
 	if err != nil {
