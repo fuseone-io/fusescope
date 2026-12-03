@@ -5,6 +5,7 @@ on:
     types: [opened, synchronize, reopened, labeled]
     paths:
       - docs/adr/0011-experiments/**
+      - pkg/nativeartifact/binformat/**
       - .github/workflows/native-symbol-spike.yaml
   pull_request_target:
     types: [labeled]

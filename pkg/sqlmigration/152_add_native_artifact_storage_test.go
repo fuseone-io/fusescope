@@ -140,6 +140,29 @@ func TestNativeArtifactStorage(t *testing.T) {
 			require.NoError(t, archive.Collect(ctx, otherOrg, time.Now()))
 			assert.Equal(t, 2, nativeFileCount(t, dir), "deleting a candidate preserves the other organization's uploads")
 
+			active, err := store.List(ctx, org, nativeartifact.BinaryKey{Kind: nativeartifact.KindDebugInfo, Identity: "cafe", Architecture: "arm64"})
+			require.NoError(t, err)
+			if len(active) == 0 {
+				active, err = store.List(ctx, org, nativeartifact.BinaryKey{Kind: nativeartifact.KindDebugInfo, Identity: "feed", Architecture: "arm64"})
+				require.NoError(t, err)
+			}
+			require.Len(t, active, 1)
+
+			now := time.Now().UTC()
+			_, err = db.ExecContext(ctx, "UPDATE native_artifact_candidate SET created_at = ? WHERE id = ?", now.Add(-2*time.Hour), active[0].ID)
+			require.NoError(t, err)
+			require.NoError(t, archive.Sweep(ctx, now, 0))
+			open, err := archive.OpenBinary(ctx, org, active[0].ID)
+			require.NoError(t, err, "without a retention policy only detached files are collected")
+			assert.Equal(t, "file", readNativeStorage(t, open))
+
+			require.NoError(t, archive.Sweep(ctx, now, time.Hour))
+			_, err = archive.OpenBinary(ctx, org, active[0].ID)
+			require.Error(t, err)
+			assert.Equal(t, 2, nativeFileCount(t, dir), "newly detached objects stay reserved during the cleanup grace period")
+			require.NoError(t, archive.Sweep(ctx, now.Add(2*time.Hour), time.Hour))
+			assert.Zero(t, nativeFileCount(t, dir), "a later maintenance cycle collects expired objects")
+
 			legacy, err := legacyFiles.Open(ctx, legacyKey)
 			require.NoError(t, err)
 			assert.Equal(t, "map", readNativeStorage(t, legacy))

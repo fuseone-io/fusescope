@@ -11,6 +11,8 @@ import (
 	"runtime"
 	"strings"
 	"time"
+
+	"github.com/fuseone-io/fusescope/pkg/nativeartifact/binformat"
 )
 
 type request struct {
@@ -108,7 +110,7 @@ func readELF(input []byte, query request, output *result) (*dwarf.Data, error) {
 		if err != nil {
 			return nil, err
 		}
-		output.Identity, err = buildID(data)
+		output.Identity, err = binformat.ELFGNUBuildID(data)
 		if err != nil {
 			return nil, err
 		}
@@ -138,26 +140,6 @@ func readELF(input []byte, query request, output *result) (*dwarf.Data, error) {
 		return nil, reject("ELF is missing DWARF debug information")
 	}
 	return file.DWARF()
-}
-
-func buildID(data []byte) (string, error) {
-	for offset := uint64(0); offset < uint64(len(data)); {
-		if !within(offset, 12, uint64(len(data))) {
-			return "", reject("truncated ELF note")
-		}
-		header := data[offset : offset+12]
-		nameSize, descSize := uint64(binary.LittleEndian.Uint32(header[:4])), uint64(binary.LittleEndian.Uint32(header[4:8]))
-		nameOffset := offset + 12
-		descOffset := nameOffset + (nameSize+3)&^uint64(3)
-		if !within(nameOffset, nameSize, uint64(len(data))) || !within(descOffset, descSize, uint64(len(data))) {
-			return "", reject("ELF note length exceeds file")
-		}
-		if binary.LittleEndian.Uint32(header[8:12]) == 3 && string(data[nameOffset:nameOffset+nameSize]) == "GNU\x00" {
-			return hex.EncodeToString(data[descOffset : descOffset+descSize]), nil
-		}
-		offset = descOffset + (descSize+3)&^uint64(3)
-	}
-	return "", reject("GNU build ID note missing")
 }
 
 func readMachO(input []byte, query request, output *result) (*dwarf.Data, error) {

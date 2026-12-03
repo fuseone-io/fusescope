@@ -392,3 +392,18 @@ for the pilot. The reference report preserves the earlier inspector's
 
 P1 evidence and the pilot admission decision are recorded here for review
 with the stacked ADR and experiment PRs.
+
+## Backend index worker and retention
+
+The backend derives version 1 indexes in a subprocess. Admission requires a
+delegated Linux cgroup v2 with memory accounting and support for starting a
+process in that cgroup. The worker checks the memory and swap limits before
+reading a binary. The backend allows one worker at a time and applies the pilot
+CPU and elapsed-time limits. The P3 collector intake will supply the delegated
+cgroup path when admitting an upload.
+
+The backend periodically removes detached native objects after an hour of grace.
+Live candidates expire only when the deployment sets a positive
+`nativeartifacts.retention` duration. The pilot setting applies within every
+organization. Organization-specific retention and its administrative audit are
+part of the management path.
