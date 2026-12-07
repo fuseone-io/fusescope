@@ -38,6 +38,9 @@ import type {
 	GetIngestionLimit200,
 	GetIngestionLimitPathParameters,
 	RenderErrorResponseDTO,
+	RotateIngestionKey201,
+	RotateIngestionKeyPathParameters,
+	RumtypesPostableRotateApplicationKeyDTO,
 	SearchIngestionKeys200,
 	SearchIngestionKeysParams,
 	UpdateIngestionKeyLimitPathParameters,
@@ -734,6 +737,105 @@ export const useCreateIngestionKeyLimit = <
 	TContext
 > => {
 	return useMutation(getCreateIngestionKeyLimitMutationOptions(options));
+};
+/**
+ * Create a replacement key and expire the previous key after the overlap.
+ * @summary Rotate an ingestion key
+ */
+export const rotateIngestionKey = (
+	{ keyId }: RotateIngestionKeyPathParameters,
+	rumtypesPostableRotateApplicationKeyDTO?: BodyType<RumtypesPostableRotateApplicationKeyDTO>,
+	signal?: AbortSignal,
+) => {
+	return GeneratedAPIInstance<RotateIngestionKey201>({
+		url: `/api/v2/gateway/ingestion_keys/${keyId}/rotate`,
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		data: rumtypesPostableRotateApplicationKeyDTO,
+		signal,
+	});
+};
+
+export const getRotateIngestionKeyMutationOptions = <
+	TError = ErrorType<RenderErrorResponseDTO>,
+	TContext = unknown,
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof rotateIngestionKey>>,
+		TError,
+		{
+			pathParams: RotateIngestionKeyPathParameters;
+			data?: BodyType<RumtypesPostableRotateApplicationKeyDTO>;
+		},
+		TContext
+	>;
+}): UseMutationOptions<
+	Awaited<ReturnType<typeof rotateIngestionKey>>,
+	TError,
+	{
+		pathParams: RotateIngestionKeyPathParameters;
+		data?: BodyType<RumtypesPostableRotateApplicationKeyDTO>;
+	},
+	TContext
+> => {
+	const mutationKey = ['rotateIngestionKey'];
+	const { mutation: mutationOptions } = options
+		? options.mutation &&
+			'mutationKey' in options.mutation &&
+			options.mutation.mutationKey
+			? options
+			: { ...options, mutation: { ...options.mutation, mutationKey } }
+		: { mutation: { mutationKey } };
+
+	const mutationFn: MutationFunction<
+		Awaited<ReturnType<typeof rotateIngestionKey>>,
+		{
+			pathParams: RotateIngestionKeyPathParameters;
+			data?: BodyType<RumtypesPostableRotateApplicationKeyDTO>;
+		}
+	> = (props) => {
+		const { pathParams, data } = props ?? {};
+
+		return rotateIngestionKey(pathParams, data);
+	};
+
+	return { mutationFn, ...mutationOptions };
+};
+
+export type RotateIngestionKeyMutationResult = NonNullable<
+	Awaited<ReturnType<typeof rotateIngestionKey>>
+>;
+export type RotateIngestionKeyMutationBody =
+	| BodyType<RumtypesPostableRotateApplicationKeyDTO>
+	| undefined;
+export type RotateIngestionKeyMutationError = ErrorType<RenderErrorResponseDTO>;
+
+/**
+ * @summary Rotate an ingestion key
+ */
+export const useRotateIngestionKey = <
+	TError = ErrorType<RenderErrorResponseDTO>,
+	TContext = unknown,
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof rotateIngestionKey>>,
+		TError,
+		{
+			pathParams: RotateIngestionKeyPathParameters;
+			data?: BodyType<RumtypesPostableRotateApplicationKeyDTO>;
+		},
+		TContext
+	>;
+}): UseMutationResult<
+	Awaited<ReturnType<typeof rotateIngestionKey>>,
+	TError,
+	{
+		pathParams: RotateIngestionKeyPathParameters;
+		data?: BodyType<RumtypesPostableRotateApplicationKeyDTO>;
+	},
+	TContext
+> => {
+	return useMutation(getRotateIngestionKeyMutationOptions(options));
 };
 /**
  * This endpoint deletes an ingestion key limit
