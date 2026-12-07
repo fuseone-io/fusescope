@@ -6984,6 +6984,10 @@ export interface GatewaytypesIngestionKeyDTO {
 	 */
 	name?: string;
 	/**
+	 * @type array
+	 */
+	signals?: string[];
+	/**
 	 * @type array,null
 	 */
 	tags?: string[] | null;
@@ -6994,6 +6998,7 @@ export interface GatewaytypesIngestionKeyDTO {
 	updated_at?: string;
 	/**
 	 * @type string
+	 * @description The secret value is returned only on creation or rotation.
 	 */
 	value?: string;
 	/**
@@ -7020,6 +7025,11 @@ export interface GatewaytypesPostableIngestionKeyDTO {
 	 * @type string
 	 */
 	name: string;
+	/**
+	 * @type array
+	 * @description Allowed signals are traces, metrics, logs, profiles and artifacts. Creation defaults to traces, metrics and logs when omitted. Updates preserve signals when omitted.
+	 */
+	signals?: string[];
 	/**
 	 * @type array,null
 	 */
@@ -16476,6 +16486,17 @@ export type CreateIngestionKeyLimitPathParameters = {
 };
 export type CreateIngestionKeyLimit201 = {
 	data: GatewaytypesGettableCreatedIngestionKeyLimitDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type RotateIngestionKeyPathParameters = {
+	keyId: string;
+};
+export type RotateIngestionKey201 = {
+	data: GatewaytypesGettableCreatedIngestionKeyDTO;
 	/**
 	 * @type string
 	 */
