@@ -8,6 +8,7 @@ import (
 	"github.com/fuseone-io/fusescope/pkg/types/authtypes"
 	"github.com/fuseone-io/fusescope/pkg/types/coretypes"
 	"github.com/fuseone-io/fusescope/pkg/types/gatewaytypes"
+	"github.com/fuseone-io/fusescope/pkg/types/rumtypes"
 	"github.com/fuseone-io/fusescope/pkg/valuer"
 	"github.com/gorilla/mux"
 )
@@ -118,6 +119,32 @@ func (provider *provider) addGatewayRoutes(router *mux.Router) error {
 			Selector: coretypes.IDSelector,
 		}),
 	)).Methods(http.MethodPatch).GetError(); err != nil {
+		return err
+	}
+
+	if err := router.Handle("/api/v2/gateway/ingestion_keys/{keyId}/rotate", handler.New(
+		provider.authzMiddleware.CheckResources(provider.gatewayHandler.RotateIngestionKey, authtypes.SigNozAdminRoleName, authtypes.SigNozEditorRoleName),
+		handler.OpenAPIDef{
+			ID:                  "RotateIngestionKey",
+			Tags:                []string{"gateway"},
+			Summary:             "Rotate an ingestion key",
+			Description:         "Create a replacement key and expire the previous key after the overlap.",
+			Request:             new(rumtypes.PostableRotateApplicationKey),
+			RequestContentType:  "application/json",
+			Response:            new(gatewaytypes.GettableCreatedIngestionKey),
+			ResponseContentType: "application/json",
+			SuccessStatusCode:   http.StatusCreated,
+			ErrorStatusCodes:    []int{http.StatusBadRequest, http.StatusNotFound, http.StatusConflict},
+			SecuritySchemes:     newScopedSecuritySchemes([]string{coretypes.ResourceMetaResourceIngestionKey.Scope(coretypes.VerbUpdate)}),
+		},
+		handler.WithResourceDefs(handler.BasicResourceDef{
+			Resource: coretypes.ResourceMetaResourceIngestionKey,
+			Verb:     coretypes.VerbUpdate,
+			Category: coretypes.ActionCategoryConfigurationChange,
+			ID:       coretypes.PathParam("keyId"),
+			Selector: coretypes.IDSelector,
+		}),
+	)).Methods(http.MethodPost).GetError(); err != nil {
 		return err
 	}
 

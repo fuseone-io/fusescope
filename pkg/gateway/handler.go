@@ -9,6 +9,7 @@ import (
 	"github.com/fuseone-io/fusescope/pkg/http/render"
 	"github.com/fuseone-io/fusescope/pkg/types/authtypes"
 	"github.com/fuseone-io/fusescope/pkg/types/gatewaytypes"
+	"github.com/fuseone-io/fusescope/pkg/types/rumtypes"
 	"github.com/fuseone-io/fusescope/pkg/valuer"
 	"github.com/gorilla/mux"
 )
@@ -116,7 +117,7 @@ func (handler *handler) CreateIngestionKey(rw http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	response, err := handler.gateway.CreateIngestionKey(ctx, orgID, req.Name, req.Tags, req.ExpiresAt)
+	response, err := handler.gateway.CreateIngestionKey(ctx, orgID, req)
 	if err != nil {
 		render.Error(rw, err)
 		return
@@ -148,13 +149,34 @@ func (handler *handler) UpdateIngestionKey(rw http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	err = handler.gateway.UpdateIngestionKey(ctx, orgID, keyID, req.Name, req.Tags, req.ExpiresAt)
+	err = handler.gateway.UpdateIngestionKey(ctx, orgID, keyID, req)
 	if err != nil {
 		render.Error(rw, err)
 		return
 	}
 
 	render.Success(rw, http.StatusNoContent, nil)
+}
+
+func (handler *handler) RotateIngestionKey(rw http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	claims, err := authtypes.ClaimsFromContext(ctx)
+	if err != nil {
+		render.Error(rw, err)
+		return
+	}
+
+	var req rumtypes.PostableRotateApplicationKey
+	if err := binding.JSON.BindBody(r.Body, &req); err != nil {
+		render.Error(rw, err)
+		return
+	}
+	response, err := handler.gateway.RotateIngestionKey(ctx, valuer.MustNewUUID(claims.OrgID), mux.Vars(r)["keyId"], req.Overlap)
+	if err != nil {
+		render.Error(rw, err)
+		return
+	}
+	render.Success(rw, http.StatusCreated, response)
 }
 
 func (handler *handler) DeleteIngestionKey(rw http.ResponseWriter, r *http.Request) {

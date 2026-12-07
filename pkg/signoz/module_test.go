@@ -19,6 +19,8 @@ import (
 	"github.com/fuseone-io/fusescope/pkg/modules/metricreductionrule/implmetricreductionrule"
 	"github.com/fuseone-io/fusescope/pkg/modules/organization/implorganization"
 	"github.com/fuseone-io/fusescope/pkg/modules/retention/implretention"
+	"github.com/fuseone-io/fusescope/pkg/modules/rumapplication"
+	"github.com/fuseone-io/fusescope/pkg/modules/rumapplication/implrumapplication"
 	"github.com/fuseone-io/fusescope/pkg/modules/serviceaccount"
 	"github.com/fuseone-io/fusescope/pkg/modules/serviceaccount/implserviceaccount"
 	"github.com/fuseone-io/fusescope/pkg/modules/spanmapper/implspanmapper"
@@ -73,7 +75,7 @@ func TestNewModules(t *testing.T) {
 	require.NoError(t, err)
 	spanMapperModule := implspanmapper.NewModule(implspanmapper.NewStore(sqlstore), spanMapperRegistry, providerSettings)
 
-	modules := NewModules(sqlstore, tokenizer, emailing, providerSettings, orgGetter, alertmanager, nil, nil, nil, nil, nil, nil, nil, queryParser, Config{}, dashboardModule, userGetter, userRoleStore, serviceAccount, serviceAccountGetter, implcloudintegration.NewModule(), retentionGetter, flagger, tagModule, implmetricreductionrule.NewModule(), spanMapperModule)
+	modules := NewModules(sqlstore, tokenizer, emailing, providerSettings, orgGetter, alertmanager, nil, nil, nil, nil, nil, nil, nil, queryParser, Config{}, dashboardModule, userGetter, userRoleStore, serviceAccount, serviceAccountGetter, implcloudintegration.NewModule(), retentionGetter, flagger, tagModule, implmetricreductionrule.NewModule(), spanMapperModule, implrumapplication.NewModule(implrumapplication.NewStore(sqlstore), nil, providerSettings, rumapplication.Config{}, nil))
 
 	reflectVal := reflect.ValueOf(modules)
 	for i := 0; i < reflectVal.NumField(); i++ {

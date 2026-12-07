@@ -63,7 +63,7 @@ type Publisher struct {
 // and its encoding. Bump it with any change of either, so a replica of an
 // older release, during a rolling update, follows the newer one's
 // revisions instead of overwriting them with its own.
-const Producer = 1
+const Producer = 2
 
 // producerLease is how long a newer producer may go without revising
 // before an older one takes over, after a rollback: the newer one revises
@@ -100,7 +100,7 @@ func (publisher *Publisher) Current() *Snapshot { return publisher.current.Load(
 func (publisher *Publisher) Revise(ctx context.Context) (bool, error) {
 	var next *Snapshot
 	err := publisher.store.RunInTxCtx(ctx, nil, func(ctx context.Context) error {
-		row, err := publisher.lockRevision(ctx)
+		row, err := ingesttypes.LockRevision(ctx, publisher.store.BunDBCtx(ctx))
 		if err != nil {
 			return err
 		}
@@ -225,49 +225,6 @@ func encode(row *ingesttypes.StorableRevision, body content) ([]byte, error) {
 		return nil, err
 	}
 	return data, nil
-}
-
-// lockRevision takes the revision row for update, creating it at version 0.
-// Generation is not bumped: a revision is not a change of the content.
-func (publisher *Publisher) lockRevision(ctx context.Context) (*ingesttypes.StorableRevision, error) {
-	db := publisher.store.BunDBCtx(ctx)
-	lock := func() (int64, error) {
-		result, err := db.NewUpdate().
-			Model((*ingesttypes.StorableRevision)(nil)).
-			Set("generation = generation").
-			Where("id = ?", ingesttypes.RevisionID).
-			Exec(ctx)
-		if err != nil {
-			return 0, err
-		}
-		return result.RowsAffected()
-	}
-	rows, err := lock()
-	if err != nil {
-		return nil, err
-	}
-	if rows == 0 {
-		now := time.Now()
-		if _, err := db.NewInsert().
-			Model(&ingesttypes.StorableRevision{ID: ingesttypes.RevisionID, CreatedAt: now, UpdatedAt: now}).
-			On("CONFLICT (id) DO NOTHING").
-			Exec(ctx); err != nil {
-			return nil, err
-		}
-		if _, err := lock(); err != nil {
-			return nil, err
-		}
-	}
-	row := new(ingesttypes.StorableRevision)
-	// The data, up to 24 MiB, is read only when it is sent.
-	if err := db.NewSelect().
-		Model(row).
-		ExcludeColumn("data").
-		Where("id = ?", ingesttypes.RevisionID).
-		Scan(ctx); err != nil {
-		return nil, err
-	}
-	return row, nil
 }
 
 // effectiveTime is when key expiry is decided: the database's clock, never

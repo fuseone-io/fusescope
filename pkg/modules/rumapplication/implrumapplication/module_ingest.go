@@ -69,6 +69,16 @@ func (module *module) IngestPolicyContent(ctx context.Context, now time.Time) (*
 		content.Applications = append(content.Applications, ingestApplication)
 		content.Keys = append(content.Keys, applicationKeys...)
 	}
+	if module.secretKeys != nil {
+		secret, err := module.secretKeys.PolicyKeys(ctx, now)
+		if err != nil {
+			return nil, err
+		}
+		if len(secret) > ingestpolicy.MaxKeys-len(content.Keys) {
+			return nil, errors.Newf(errors.TypeInternal, rumtypes.ErrCodeApplicationLimit, "combined keys over the ingest policy bound")
+		}
+		content.Keys = append(content.Keys, secret...)
+	}
 	slices.SortFunc(content.Keys, func(a, b ingestpolicy.Key) int { return strings.Compare(a.ID, b.ID) })
 	return content, nil
 }
@@ -170,11 +180,15 @@ var maxIngestKeySize = func() int {
 // usable). It holds for any state, so also for one an earlier release
 // left, such as two active keys.
 func keyReserve(counts rumtypes.KeyCounts) int {
+	return keySlots(counts) * maxIngestKeySize
+}
+
+func keySlots(counts rumtypes.KeyCounts) int {
 	keys := counts.Usable
 	if counts.Expiring == 0 {
 		keys++
 	}
-	return keys * maxIngestKeySize
+	return keys
 }
 
 // ingestBudget is what an application can take of the policy: itself and
@@ -195,6 +209,13 @@ type ingestChange struct {
 	keysOf      valuer.UUID
 	usable      int
 	expiring    int
+	checkAll    bool
+}
+
+// CheckIngestKeyBudget runs inside a proposed secret key change, with the
+// revision locked. It includes the space already reserved for RUM keys.
+func (module *module) CheckIngestKeyBudget(ctx context.Context) error {
+	return module.checkIngestBudget(ctx, ingestChange{checkAll: true})
 }
 
 // checkIngestBudget refuses a change that would grow the policy past its
@@ -222,7 +243,21 @@ func (module *module) checkIngestBudget(ctx context.Context, change ingestChange
 	if err != nil {
 		return err
 	}
-	before, after := ingestEnvelope, ingestEnvelope
+	startSize, startKeys := ingestEnvelope, 0
+	if module.secretKeys != nil {
+		keys, err := module.secretKeys.PolicyKeys(ctx, now)
+		if err != nil {
+			return err
+		}
+		startKeys = len(keys)
+		encoded, err := json.Marshal(keys)
+		if err != nil {
+			return err
+		}
+		startSize += len(encoded)
+	}
+	before, after := startSize, startSize
+	beforeKeys, afterKeys := startKeys, startKeys
 	present := false
 	for _, storable := range storables {
 		application, err := rumtypes.NewApplicationFromStorable(storable)
@@ -231,6 +266,9 @@ func (module *module) checkIngestBudget(ctx context.Context, change ingestChange
 		}
 		keys := counts[storable.ID]
 		before += ingestBudget(application, keys)
+		if _, ok := ingestPlatforms[application.Platform]; ok {
+			beforeKeys += keySlots(keys)
+		}
 		if change.application != nil && change.application.ID == storable.ID {
 			application, present = change.application, true
 		}
@@ -239,11 +277,21 @@ func (module *module) checkIngestBudget(ctx context.Context, change ingestChange
 			keys.Expiring += change.expiring
 		}
 		after += ingestBudget(application, keys)
+		if _, ok := ingestPlatforms[application.Platform]; ok {
+			afterKeys += keySlots(keys)
+		}
 	}
 	if change.application != nil && !present {
-		after += ingestBudget(change.application, rumtypes.KeyCounts{Usable: change.usable, Expiring: change.expiring})
+		keys := rumtypes.KeyCounts{Usable: change.usable, Expiring: change.expiring}
+		after += ingestBudget(change.application, keys)
+		if _, ok := ingestPlatforms[change.application.Platform]; ok {
+			afterKeys += keySlots(keys)
+		}
 	}
-	if after > module.ingestMaxSize && (change.usable > 0 || after > before) {
+	if afterKeys > ingestpolicy.MaxKeys && (change.checkAll || change.usable > 0 || afterKeys > beforeKeys) {
+		return errors.Newf(errors.TypeForbidden, rumtypes.ErrCodeApplicationLimit, "the collectors' ingest policy would exceed %d keys", ingestpolicy.MaxKeys)
+	}
+	if after > module.ingestMaxSize && (change.checkAll || change.usable > 0 || after > before) {
 		return errors.Newf(errors.TypeForbidden, rumtypes.ErrCodeApplicationLimit, "the collectors' ingest policy would exceed %d bytes; remove origins, allowlists, keys or applications first", module.ingestMaxSize)
 	}
 	return nil

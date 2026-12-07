@@ -87,3 +87,45 @@ func Touch(ctx context.Context, db bun.IDB, now time.Time) error {
 		Exec(ctx)
 	return err
 }
+
+// LockRevision takes the revision row for update, creating it at version 0.
+// Generation is not bumped: a revision is not a change of the content.
+func LockRevision(ctx context.Context, db bun.IDB) (*StorableRevision, error) {
+	lock := func() (int64, error) {
+		result, err := db.NewUpdate().
+			Model((*StorableRevision)(nil)).
+			Set("generation = generation").
+			Where("id = ?", RevisionID).
+			Exec(ctx)
+		if err != nil {
+			return 0, err
+		}
+		return result.RowsAffected()
+	}
+	rows, err := lock()
+	if err != nil {
+		return nil, err
+	}
+	if rows == 0 {
+		now := time.Now()
+		if _, err := db.NewInsert().
+			Model(&StorableRevision{ID: RevisionID, CreatedAt: now, UpdatedAt: now}).
+			On("CONFLICT (id) DO NOTHING").
+			Exec(ctx); err != nil {
+			return nil, err
+		}
+		if _, err := lock(); err != nil {
+			return nil, err
+		}
+	}
+	row := new(StorableRevision)
+	// The data, up to 24 MiB, is read only when it is sent.
+	if err := db.NewSelect().
+		Model(row).
+		ExcludeColumn("data").
+		Where("id = ?", RevisionID).
+		Scan(ctx); err != nil {
+		return nil, err
+	}
+	return row, nil
+}

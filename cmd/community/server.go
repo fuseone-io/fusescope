@@ -21,8 +21,9 @@ import (
 	"github.com/fuseone-io/fusescope/pkg/factory"
 	"github.com/fuseone-io/fusescope/pkg/flagger"
 	"github.com/fuseone-io/fusescope/pkg/gateway"
-	"github.com/fuseone-io/fusescope/pkg/gateway/noopgateway"
+	"github.com/fuseone-io/fusescope/pkg/gateway/keygateway"
 	"github.com/fuseone-io/fusescope/pkg/global"
+	"github.com/fuseone-io/fusescope/pkg/ingestionkeys"
 	"github.com/fuseone-io/fusescope/pkg/licensing"
 	"github.com/fuseone-io/fusescope/pkg/licensing/nooplicensing"
 	"github.com/fuseone-io/fusescope/pkg/meterreporter"
@@ -113,8 +114,8 @@ func runServer(ctx context.Context, config signoz.Config, logger *slog.Logger) e
 		func(store sqlstore.SQLStore, settings factory.ProviderSettings, analytics analytics.Analytics, orgGetter organization.Getter, queryParser queryparser.QueryParser, querier querier.Querier, _ licensing.Licensing, tagModule tag.Module, systemDashboardRegistry dashboardtypes.SystemDashboardRegistry) dashboard.Module {
 			return impldashboard.NewModule(impldashboard.NewStore(store), settings, analytics, orgGetter, queryParser, tagModule, systemDashboardRegistry, querier)
 		},
-		func(_ licensing.Licensing) factory.ProviderFactory[gateway.Gateway, gateway.Config] {
-			return noopgateway.NewProviderFactory()
+		func(_ licensing.Licensing, keys *ingestionkeys.Store) factory.ProviderFactory[gateway.Gateway, gateway.Config] {
+			return keygateway.NewProviderFactory(keys)
 		},
 		func(_ licensing.Licensing) factory.NamedMap[factory.ProviderFactory[auditor.Auditor, auditor.Config]] {
 			return signoz.NewAuditorProviderFactories()

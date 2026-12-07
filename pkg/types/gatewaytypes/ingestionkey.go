@@ -7,7 +7,8 @@ import (
 type IngestionKey struct {
 	ID          string    `json:"id"`
 	Name        string    `json:"name"`
-	Value       string    `json:"value"`
+	Value       string    `json:"value" description:"The secret value is returned only on creation or rotation."`
+	Signals     []string  `json:"signals,omitempty"`
 	ExpiresAt   time.Time `json:"expires_at"`
 	Tags        []string  `json:"tags"`
 	CreatedAt   time.Time `json:"created_at"`
@@ -73,6 +74,7 @@ type GettableIngestionKeys struct {
 type PostableIngestionKey struct {
 	Name      string    `json:"name" required:"true"`
 	Tags      []string  `json:"tags"`
+	Signals   []string  `json:"signals,omitempty" description:"Allowed signals are traces, metrics, logs, profiles and artifacts. Creation defaults to traces, metrics and logs when omitted. Updates preserve signals when omitted."`
 	ExpiresAt time.Time `json:"expires_at"`
 }
 

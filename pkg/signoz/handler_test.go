@@ -18,6 +18,8 @@ import (
 	"github.com/fuseone-io/fusescope/pkg/modules/dashboard/impldashboard"
 	"github.com/fuseone-io/fusescope/pkg/modules/organization/implorganization"
 	"github.com/fuseone-io/fusescope/pkg/modules/retention/implretention"
+	"github.com/fuseone-io/fusescope/pkg/modules/rumapplication"
+	"github.com/fuseone-io/fusescope/pkg/modules/rumapplication/implrumapplication"
 	"github.com/fuseone-io/fusescope/pkg/modules/spanmapper/implspanmapper"
 	"github.com/fuseone-io/fusescope/pkg/modules/tag/impltag"
 	"github.com/fuseone-io/fusescope/pkg/modules/user/impluser"
@@ -65,7 +67,7 @@ func TestNewHandlers(t *testing.T) {
 	spanMapperRegistry, err := implspanmapper.NewSystemGroupRegistry()
 	require.NoError(t, err)
 	spanMapperModule := implspanmapper.NewModule(implspanmapper.NewStore(sqlstore), spanMapperRegistry, providerSettings)
-	modules := NewModules(sqlstore, tokenizer, emailing, providerSettings, orgGetter, alertmanager, nil, nil, nil, nil, nil, nil, nil, queryParser, Config{}, dashboardModule, userGetter, userRoleStore, nil, nil, nil, retentionGetter, flagger, tagModule, nil, spanMapperModule)
+	modules := NewModules(sqlstore, tokenizer, emailing, providerSettings, orgGetter, alertmanager, nil, nil, nil, nil, nil, nil, nil, queryParser, Config{}, dashboardModule, userGetter, userRoleStore, nil, nil, nil, retentionGetter, flagger, tagModule, nil, spanMapperModule, implrumapplication.NewModule(implrumapplication.NewStore(sqlstore), nil, providerSettings, rumapplication.Config{}, nil))
 
 	querierHandler := querier.NewHandler(providerSettings, nil, nil)
 	registryHandler := factory.NewHandler(nil)

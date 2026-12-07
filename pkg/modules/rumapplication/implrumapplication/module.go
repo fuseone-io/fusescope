@@ -8,6 +8,7 @@ import (
 	"github.com/fuseone-io/fusescope-collector-server/components/pkg/ingestpolicy"
 	"github.com/fuseone-io/fusescope/pkg/errors"
 	"github.com/fuseone-io/fusescope/pkg/factory"
+	"github.com/fuseone-io/fusescope/pkg/ingestionkeys"
 	"github.com/fuseone-io/fusescope/pkg/modules/rumapplication"
 	"github.com/fuseone-io/fusescope/pkg/modules/rumapplication/browsersdk"
 	"github.com/fuseone-io/fusescope/pkg/telemetrystore"
@@ -29,9 +30,10 @@ type module struct {
 
 	// ingestMaxSize is the ingest policy's cap, ingestpolicy.MaxSize.
 	ingestMaxSize int
+	secretKeys    *ingestionkeys.Store
 }
 
-func NewModule(store rumtypes.Store, telemetryStore telemetrystore.TelemetryStore, providerSettings factory.ProviderSettings, config rumapplication.Config) rumapplication.Module {
+func NewModule(store rumtypes.Store, telemetryStore telemetrystore.TelemetryStore, providerSettings factory.ProviderSettings, config rumapplication.Config, secretKeys *ingestionkeys.Store) *module {
 	settings := factory.NewScopedProviderSettings(providerSettings, "github.com/fuseone-io/fusescope/pkg/modules/rumapplication/implrumapplication")
 	storage := NewFileSourceMapStorage(config.SourceMaps.Dir)
 	return &module{
@@ -44,6 +46,7 @@ func NewModule(store rumtypes.Store, telemetryStore telemetrystore.TelemetryStor
 		config:       config,
 
 		ingestMaxSize: ingestpolicy.MaxSize,
+		secretKeys:    secretKeys,
 	}
 }
 

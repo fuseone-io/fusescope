@@ -2,12 +2,12 @@ package noopgateway
 
 import (
 	"context"
-	"time"
 
 	"github.com/fuseone-io/fusescope/pkg/errors"
 	"github.com/fuseone-io/fusescope/pkg/factory"
 	"github.com/fuseone-io/fusescope/pkg/gateway"
 	"github.com/fuseone-io/fusescope/pkg/types/gatewaytypes"
+	"github.com/fuseone-io/fusescope/pkg/types/rumtypes"
 	"github.com/fuseone-io/fusescope/pkg/valuer"
 )
 
@@ -35,12 +35,16 @@ func (p *provider) GetIngestionKey(_ context.Context, _ valuer.UUID, _ string) (
 	return nil, errors.New(errors.TypeUnsupported, gateway.ErrCodeGatewayUnsupported, "unsupported call")
 }
 
-func (p *provider) CreateIngestionKey(_ context.Context, _ valuer.UUID, _ string, _ []string, _ time.Time) (*gatewaytypes.GettableCreatedIngestionKey, error) {
+func (p *provider) CreateIngestionKey(_ context.Context, _ valuer.UUID, _ gatewaytypes.PostableIngestionKey) (*gatewaytypes.GettableCreatedIngestionKey, error) {
 	return nil, errors.New(errors.TypeUnsupported, gateway.ErrCodeGatewayUnsupported, "unsupported call")
 }
 
-func (p *provider) UpdateIngestionKey(_ context.Context, _ valuer.UUID, _ string, _ string, _ []string, _ time.Time) error {
+func (p *provider) UpdateIngestionKey(_ context.Context, _ valuer.UUID, _ string, _ gatewaytypes.PostableIngestionKey) error {
 	return errors.New(errors.TypeUnsupported, gateway.ErrCodeGatewayUnsupported, "unsupported call")
+}
+
+func (p *provider) RotateIngestionKey(_ context.Context, _ valuer.UUID, _ string, _ rumtypes.KeyOverlap) (*gatewaytypes.GettableCreatedIngestionKey, error) {
+	return nil, errors.New(errors.TypeUnsupported, gateway.ErrCodeGatewayUnsupported, "unsupported call")
 }
 
 func (p *provider) DeleteIngestionKey(_ context.Context, _ valuer.UUID, _ string) error {

@@ -4,12 +4,15 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/fuseone-io/fusescope-collector-server/components/pkg/ingestpolicy"
 	"github.com/fuseone-io/fusescope/pkg/errors"
+	"github.com/fuseone-io/fusescope/pkg/ingestionkeys"
+	"github.com/fuseone-io/fusescope/pkg/query-service/app/opamp/ingest"
 	"github.com/fuseone-io/fusescope/pkg/types/ingesttypes"
 	"github.com/fuseone-io/fusescope/pkg/types/rumtypes"
 	"github.com/fuseone-io/fusescope/pkg/valuer"
@@ -84,6 +87,58 @@ func TestModuleIngestPolicyContent(t *testing.T) {
 	require.NoError(t, ingestpolicy.Validate(policy))
 	assert.NotContains(t, string(data), web.Key.Key, "verifiers only, never a key")
 	assert.NotContains(t, string(data), replacement.Key)
+}
+
+func TestPublishSecretAndRUMKeys(t *testing.T) {
+	ctx := t.Context()
+	module, orgID := newTestModule(t)
+	sqlStore := module.store.(*store).sqlstore
+	_, err := sqlStore.BunDB().NewCreateTable().Model((*ingestionkeys.Key)(nil)).Exec(ctx)
+	require.NoError(t, err)
+	module.secretKeys = ingestionkeys.NewStore(sqlStore)
+	keys := module.secretKeys.WithPolicyCheck(module.CheckIngestKeyBudget)
+	public, err := module.Create(ctx, orgID, "editor@example.com", newTestPostable(t, `{"name":"app","platform":"android","environment":"test"}`))
+	require.NoError(t, err)
+
+	publisher := ingest.NewPublisher(sqlStore, module, slog.New(slog.DiscardHandler))
+	changed, err := publisher.Revise(ctx)
+	require.NoError(t, err)
+	require.True(t, changed)
+	first := publisher.Current().Version
+
+	params := ingestionkeys.Params{Name: "symbol upload", Signals: []string{"artifacts"}}
+	secret, err := keys.Create(ctx, orgID, params)
+	require.NoError(t, err)
+	changed, err = publisher.Revise(ctx)
+	require.NoError(t, err)
+	require.True(t, changed)
+	assert.Greater(t, publisher.Current().Version, first)
+	policy, err := ingestpolicy.Parse(publisher.Current().Data)
+	require.NoError(t, err)
+	require.NoError(t, ingestpolicy.Validate(policy))
+	require.Len(t, policy.Keys, 2)
+	assert.Equal(t, ingestpolicy.KindPublic, policy.Keys[0].Kind)
+	assert.Equal(t, public.Key.ID.StringValue(), policy.Keys[0].ID)
+	assert.Equal(t, ingestpolicy.KindSecret, policy.Keys[1].Kind)
+	assert.Equal(t, secret.ID.StringValue(), policy.Keys[1].ID)
+	assert.Equal(t, []string{"artifacts"}, policy.Keys[1].Signals)
+	assert.NotContains(t, string(publisher.Current().Data), secret.Value)
+
+	module.ingestMaxSize = ingestEnvelope
+	_, err = keys.Create(ctx, orgID, params)
+	require.Error(t, err, "a key that would exceed the combined budget rolls back")
+	changed, err = publisher.Revise(ctx)
+	require.NoError(t, err)
+	require.False(t, changed)
+
+	require.NoError(t, keys.Revoke(ctx, orgID, secret.ID), "revocation still works when the budget is full")
+	changed, err = publisher.Revise(ctx)
+	require.NoError(t, err)
+	require.True(t, changed)
+	policy, err = ingestpolicy.Parse(publisher.Current().Data)
+	require.NoError(t, err)
+	require.Len(t, policy.Keys, 1)
+	assert.Equal(t, public.Key.ID.StringValue(), policy.Keys[0].ID)
 }
 
 // An application the collector would reject is left out with its keys, so
