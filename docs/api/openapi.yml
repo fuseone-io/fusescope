@@ -5298,6 +5298,10 @@ components:
           type: array
         name:
           type: string
+        signals:
+          items:
+            type: string
+          type: array
         tags:
           items:
             type: string
@@ -5307,6 +5311,7 @@ components:
           format: date-time
           type: string
         value:
+          description: The secret value is returned only on creation or rotation.
           type: string
         workspace_id:
           type: string
@@ -5385,6 +5390,13 @@ components:
           type: string
         name:
           type: string
+        signals:
+          description: Allowed signals are traces, metrics, logs, profiles and artifacts.
+            Creation defaults to traces, metrics and logs when omitted. Updates preserve
+            signals when omitted.
+          items:
+            type: string
+          type: array
         tags:
           items:
             type: string
@@ -22547,6 +22559,83 @@ paths:
         - ingestion-limit:create
         - ingestion-key:attach
       summary: Create limit for the ingestion key
+      tags:
+      - gateway
+      x-signoz-stability: alpha
+  /api/v2/gateway/ingestion_keys/{keyId}/rotate:
+    post:
+      deprecated: false
+      description: Create a replacement key and expire the previous key after the
+        overlap.
+      operationId: RotateIngestionKey
+      parameters:
+      - in: path
+        name: keyId
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RumtypesPostableRotateApplicationKey'
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/GatewaytypesGettableCreatedIngestionKey'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: Created
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Conflict
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - api_key:
+        - ingestion-key:update
+      - tokenizer:
+        - ingestion-key:update
+      summary: Rotate an ingestion key
       tags:
       - gateway
       x-signoz-stability: alpha

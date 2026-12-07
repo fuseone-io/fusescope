@@ -40,7 +40,6 @@ import (
 	"github.com/fuseone-io/fusescope/pkg/modules/rulestatehistory"
 	"github.com/fuseone-io/fusescope/pkg/modules/rulestatehistory/implrulestatehistory"
 	"github.com/fuseone-io/fusescope/pkg/modules/rumapplication"
-	"github.com/fuseone-io/fusescope/pkg/modules/rumapplication/implrumapplication"
 	"github.com/fuseone-io/fusescope/pkg/modules/savedview"
 	"github.com/fuseone-io/fusescope/pkg/modules/savedview/implsavedview"
 	"github.com/fuseone-io/fusescope/pkg/modules/serviceaccount"
@@ -131,6 +130,7 @@ func NewModules(
 	tagModule tag.Module,
 	metricReductionRule metricreductionrule.Module,
 	spanMapper spanmapper.Module,
+	rumModule rumapplication.Module,
 ) Modules {
 	quickfilter := implquickfilter.NewModule(implquickfilter.NewStore(sqlstore))
 	orgSetter := implorganization.NewSetter(implorganization.NewStore(sqlstore), alertmanager, quickfilter, dashboard, spanMapper)
@@ -173,7 +173,7 @@ func NewModules(
 		SpanMapper:           spanMapper,
 		LLMPricingRule:       impllmpricingrule.NewModule(impllmpricingrule.NewStore(sqlstore), querier),
 		Tag:                  tagModule,
-		RUMApplication:       implrumapplication.NewModule(implrumapplication.NewStore(sqlstore), telemetryStore, providerSettings, config.RUM),
+		RUMApplication:       rumModule,
 		Onboarding:           implonboarding.NewModule(telemetryStore, preferenceModule, config.Global, config.Onboarding.CollectorEndpoint, providerSettings),
 	}
 }

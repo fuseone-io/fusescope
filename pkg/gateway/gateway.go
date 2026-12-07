@@ -3,10 +3,10 @@ package gateway
 import (
 	"context"
 	"net/http"
-	"time"
 
 	"github.com/fuseone-io/fusescope/pkg/errors"
 	"github.com/fuseone-io/fusescope/pkg/types/gatewaytypes"
+	"github.com/fuseone-io/fusescope/pkg/types/rumtypes"
 	"github.com/fuseone-io/fusescope/pkg/valuer"
 )
 
@@ -26,10 +26,13 @@ type Gateway interface {
 	GetIngestionKey(ctx context.Context, orgID valuer.UUID, keyID string) (*gatewaytypes.IngestionKey, error)
 
 	// Create Ingestion Key
-	CreateIngestionKey(ctx context.Context, orgID valuer.UUID, name string, tags []string, expiresAt time.Time) (*gatewaytypes.GettableCreatedIngestionKey, error)
+	CreateIngestionKey(ctx context.Context, orgID valuer.UUID, params gatewaytypes.PostableIngestionKey) (*gatewaytypes.GettableCreatedIngestionKey, error)
 
 	// Update Ingestion Key
-	UpdateIngestionKey(ctx context.Context, orgID valuer.UUID, keyID string, name string, tags []string, expiresAt time.Time) error
+	UpdateIngestionKey(ctx context.Context, orgID valuer.UUID, keyID string, params gatewaytypes.PostableIngestionKey) error
+
+	// Rotate Ingestion Key
+	RotateIngestionKey(ctx context.Context, orgID valuer.UUID, keyID string, overlap rumtypes.KeyOverlap) (*gatewaytypes.GettableCreatedIngestionKey, error)
 
 	// Delete Ingestion Key
 	DeleteIngestionKey(ctx context.Context, orgID valuer.UUID, keyID string) error
@@ -60,6 +63,8 @@ type Handler interface {
 	CreateIngestionKey(http.ResponseWriter, *http.Request)
 
 	UpdateIngestionKey(http.ResponseWriter, *http.Request)
+
+	RotateIngestionKey(http.ResponseWriter, *http.Request)
 
 	DeleteIngestionKey(http.ResponseWriter, *http.Request)
 

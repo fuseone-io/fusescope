@@ -57,7 +57,7 @@ func TestModuleIngestPolicyOnPostgres(t *testing.T) {
 	}
 	config := rumapplication.NewConfigFactory().New().(*rumapplication.Config)
 	config.SourceMaps.Dir = t.TempDir()
-	module := NewModule(NewStore(sqlStore), telemetryStore, factorytest.NewSettings(), *config).(*module)
+	module := NewModule(NewStore(sqlStore), telemetryStore, factorytest.NewSettings(), *config, nil)
 
 	created, err := module.Create(ctx, orgID, "admin@example.com", newTestPostable(t, `{"name":"shop","platform":"web","environment":"production"}`))
 	require.NoError(t, err)

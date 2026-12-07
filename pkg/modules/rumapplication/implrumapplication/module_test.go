@@ -72,7 +72,7 @@ func newTestModuleWithConfig(t *testing.T, matchRegexp bool, configure func(*rum
 	config := rumapplication.NewConfigFactory().New().(*rumapplication.Config)
 	config.SourceMaps.Dir = filepath.Join(t.TempDir(), "sourcemaps")
 	configure(config)
-	return NewModule(NewStore(sqlStore), telemetryStore, factorytest.NewSettings(), *config).(*module), valuer.GenerateUUID(), telemetryStore.Mock()
+	return NewModule(NewStore(sqlStore), telemetryStore, factorytest.NewSettings(), *config, nil), valuer.GenerateUUID(), telemetryStore.Mock()
 }
 
 // policyKeys returns the ids of the keys the ingest policy publishes.
