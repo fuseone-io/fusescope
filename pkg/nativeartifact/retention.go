@@ -19,6 +19,7 @@ type Config struct {
 
 	// How often to retire expired candidates and recycle detached files.
 	CleanupInterval time.Duration `mapstructure:"cleanup_interval"`
+	Intake          IntakeConfig  `mapstructure:"intake"`
 }
 
 func NewConfigFactory() factory.ConfigFactory {
@@ -31,7 +32,7 @@ func (config Config) Validate() error {
 	if config.Retention < 0 || config.CleanupInterval <= 0 {
 		return errors.NewInvalidInputf(errors.CodeInvalidInput, "nativeartifacts.retention must be nonnegative and cleanup_interval positive")
 	}
-	return nil
+	return config.Intake.validate()
 }
 
 // Sweep runs retention and cleanup only for organizations with eligible

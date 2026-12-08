@@ -2,7 +2,10 @@ package ingest
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
 
 	"log/slog"
 	"strings"
@@ -16,8 +19,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/fuseone-io/fusescope/pkg/nativeartifact"
 	"github.com/fuseone-io/fusescope/pkg/sqlstore"
 	"github.com/fuseone-io/fusescope/pkg/types/ingesttypes"
+	"github.com/fuseone-io/fusescope/pkg/valuer"
 )
 
 // fakeConn records the policies sent to it; with gate set, each send
@@ -27,6 +32,7 @@ type fakeConn struct {
 	sent         []uint64
 	data         [][]byte
 	acks         []uint64
+	credentials  []nativeartifact.IntakeCredential
 	gate         chan struct{}
 	fails        int
 	disconnected atomic.Bool
@@ -73,6 +79,16 @@ func (c *fakeConn) Send(ctx context.Context, msg *protobufs.ServerToAgent) error
 		c.mu.Lock()
 		defer c.mu.Unlock()
 		c.acks = append(c.acks, seq)
+		return nil
+	}
+	if m.GetType() == nativeartifact.IntakeCredentialMessage {
+		var credential nativeartifact.IntakeCredential
+		if err := json.Unmarshal(m.GetData(), &credential); err != nil {
+			return err
+		}
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		c.credentials = append(c.credentials, credential)
 		return nil
 	}
 	policy, err := ingestpolicy.Parse(m.GetData())
@@ -127,6 +143,42 @@ func newTestHub(t *testing.T) (*Hub, *Publisher, *fakeSource) {
 	hub := NewHub(publisher, slogDiscard())
 	t.Cleanup(hub.Close)
 	return hub, publisher, source
+}
+
+func TestHubIssuesCollectorCredentials(t *testing.T) {
+	hub, _, _ := newTestHub(t)
+	path := filepath.Join(t.TempDir(), "signing-key")
+	require.NoError(t, os.WriteFile(path, []byte(strings.Repeat("1a", 32)), 0o600))
+	authority, err := nativeartifact.LoadIntakeAuthority(path)
+	require.NoError(t, err)
+	hub.WithArtifactCredentials(authority)
+
+	first, second, other := &fakeConn{}, &fakeConn{}, &fakeConn{}
+	hub.Observe(valuer.GenerateUUID().StringValue(), first, describe(RoleIngress, ingestpolicy.Capability))
+	hub.Observe(valuer.GenerateUUID().StringValue(), second, describe(RoleIngress, ingestpolicy.Capability))
+	hub.Observe(valuer.GenerateUUID().StringValue(), other, describe("storage", ingestpolicy.Capability))
+
+	waitCredential := func(c *fakeConn) nativeartifact.IntakeCredential {
+		t.Helper()
+		var credential nativeartifact.IntakeCredential
+		require.Eventually(t, func() bool {
+			c.mu.Lock()
+			defer c.mu.Unlock()
+			if len(c.credentials) == 0 {
+				return false
+			}
+			credential = c.credentials[0]
+			return true
+		}, eventuallyTimeout, time.Millisecond)
+		return credential
+	}
+	a, b := waitCredential(first), waitCredential(second)
+	assert.NotEqual(t, a.Token, b.Token)
+	assert.True(t, a.ExpiresAt.After(time.Now()))
+	assert.NotContains(t, string(first.policies()[0]), a.Token)
+	other.mu.Lock()
+	defer other.mu.Unlock()
+	assert.Empty(t, other.credentials)
 }
 
 // eventuallyTimeout is generous on purpose: Eventually returns as soon as
