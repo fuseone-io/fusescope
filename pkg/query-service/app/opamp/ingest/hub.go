@@ -2,6 +2,7 @@ package ingest
 
 import (
 	"context"
+	"encoding/json"
 	"log/slog"
 	"slices"
 	"sync"
@@ -12,6 +13,7 @@ import (
 	"github.com/open-telemetry/opamp-go/protobufs"
 
 	"github.com/fuseone-io/fusescope/pkg/errors"
+	"github.com/fuseone-io/fusescope/pkg/nativeartifact"
 )
 
 const (
@@ -50,6 +52,7 @@ type Connection interface {
 type Hub struct {
 	publisher *Publisher
 	logger    *slog.Logger
+	artifacts *nativeartifact.IntakeAuthority
 
 	sendTimeout time.Duration
 	maxAgents   int
@@ -82,6 +85,12 @@ func NewHub(publisher *Publisher, logger *slog.Logger) *Hub {
 		sendTimeout: sendTimeout, maxAgents: maxAgents, sends: make(chan struct{}, maxSends),
 		agents: map[string]*agentState{},
 	}
+}
+
+// WithArtifactCredentials enables per-collector credential delivery before
+// the hub starts any senders.
+func (hub *Hub) WithArtifactCredentials(authority *nativeartifact.IntakeAuthority) {
+	hub.artifacts = authority
 }
 
 // Observe takes an agent's message. The description and the custom
@@ -250,14 +259,31 @@ func (hub *Hub) send(agentID string, uid []byte, conn Connection, p *peer) {
 			return
 		}
 		err := hub.write(conn, uid, &protobufs.CustomMessage{Capability: ingestpolicy.Capability, Type: ingestpolicy.TypePolicy, Data: snapshot.Data})
+		if err == nil && hub.artifacts != nil {
+			err = hub.sendArtifactCredential(agentID, uid, conn)
+		}
 		<-hub.sends
 		if err != nil {
-			hub.logger.Warn("ingest policy not sent; disconnecting the agent, which reconnects and gets it again", slog.String("agent_id", agentID), slog.Uint64("version", snapshot.Version), errors.Attr(err))
+			hub.logger.Warn("ingest policy or collector credential not sent; disconnecting the agent, which reconnects and gets it again", slog.String("agent_id", agentID), slog.Uint64("version", snapshot.Version), errors.Attr(err))
 			_ = conn.Disconnect()
 			return
 		}
 		hub.logger.Debug("ingest policy sent", "agent_id", agentID, "version", snapshot.Version, "bytes", len(snapshot.Data))
 	}
+}
+
+func (hub *Hub) sendArtifactCredential(agentID string, uid []byte, conn Connection) error {
+	credential, err := hub.artifacts.Issue(agentID, time.Now())
+	if err != nil {
+		return err
+	}
+	data, err := json.Marshal(credential)
+	if err != nil {
+		return err
+	}
+	return hub.write(conn, uid, &protobufs.CustomMessage{
+		Capability: ingestpolicy.Capability, Type: nativeartifact.IntakeCredentialMessage, Data: data,
+	})
 }
 
 // write sends one custom message within sendTimeout. The WebSocket library sets

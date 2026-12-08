@@ -82,6 +82,7 @@ type FuseScope struct {
 	Cache                  cache.Cache
 	Web                    web.Web
 	SQLStore               sqlstore.SQLStore
+	NativeArchive          *nativeartifact.Archive
 	TelemetryStore         telemetrystore.TelemetryStore
 	TelemetryMetadataStore telemetrytypes.MetadataStore
 	Prometheus             prometheus.Prometheus
@@ -672,6 +673,7 @@ func New(
 		Cache:                  cache,
 		Web:                    web,
 		SQLStore:               sqlstore,
+		NativeArchive:          nativeArchive,
 		TelemetryStore:         telemetrystore,
 		TelemetryMetadataStore: telemetryMetadataStore,
 		Prometheus:             prometheus,

@@ -4,7 +4,9 @@ import (
 	"context"
 
 	"github.com/fuseone-io/fusescope/pkg/factory"
+	"github.com/fuseone-io/fusescope/pkg/ingestionkeys"
 	"github.com/fuseone-io/fusescope/pkg/modules/retention/implretention"
+	"github.com/fuseone-io/fusescope/pkg/nativeartifact"
 	"github.com/fuseone-io/fusescope/pkg/queryparser"
 
 	"github.com/fuseone-io/fusescope/pkg/http/middleware"
@@ -137,6 +139,15 @@ func NewServer(config signoz.Config, signoz *signoz.FuseScope) (*Server, error) 
 		s.reports = ingest.NewReports(ingest.NewReportStore(signoz.SQLStore, signoz.Modules.RUMApplication), hub, publisher, logger)
 		signoz.Modules.RUMApplication.OnChange(s.ingest.Changed)
 		s.opampServer.WithIngest(hub, s.reports, tokens, policy.Listen, tlsConfig)
+		if intake := config.NativeArtifacts.Intake; intake.Enabled() {
+			authority, err := nativeartifact.LoadIntakeAuthority(intake.SigningKeyFile)
+			if err != nil {
+				return nil, err
+			}
+			hub.WithArtifactCredentials(authority)
+			keys := ingestionkeys.NewStore(signoz.SQLStore)
+			s.opampServer.WithArtifactIntake(nativeartifact.NewIntakeHandler(logger, authority, keys, signoz.NativeArchive, intake))
+		}
 	} else {
 		logger.Info("ingest policy not published: rum.ingest_policy.token_file is not set")
 	}

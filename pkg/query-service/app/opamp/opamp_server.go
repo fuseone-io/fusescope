@@ -33,11 +33,12 @@ type Server struct {
 	ingestTokens        *ingest.Tokens
 	// ingestServer is the OpAMP listener with TLS on ingestListen, the only
 	// one where ingest tokens are read.
-	ingestServer server.OpAMPServer
-	ingestListen string
-	ingestTLS    *tls.Config
-	ingestLimits ingestLimits
-	ingestHTTP   *ingestListener
+	ingestServer   server.OpAMPServer
+	ingestListen   string
+	ingestTLS      *tls.Config
+	ingestLimits   ingestLimits
+	ingestHTTP     *ingestListener
+	artifactIntake http.Handler
 
 	plaintextTokenLog, refusedTokenLog atomic.Int64
 
@@ -75,6 +76,11 @@ func (srv *Server) WithIngest(hub *ingest.Hub, reports *ingest.Reports, tokens *
 	srv.ingest, srv.ingestReports, srv.ingestTokens = hub, reports, tokens
 	srv.ingestListen, srv.ingestTLS, srv.ingestLimits = listen, tlsConfig, defaultIngestLimits
 	srv.ingestServer = server.New(wrappedLogger(srv.logger))
+}
+
+// WithArtifactIntake installs the artifact route on the TLS ingest listener.
+func (srv *Server) WithArtifactIntake(handler http.Handler) {
+	srv.artifactIntake = handler
 }
 
 // settings are the callbacks of a listener. The plaintext listener accepts
@@ -128,7 +134,7 @@ func (srv *Server) Start(listener string) error {
 	if srv.ingestServer != nil {
 		handler, connContext, err := srv.ingestServer.Attach(srv.settings(true))
 		if err == nil {
-			srv.ingestHTTP, err = startIngestListener(srv.ingestListen, srv.ingestTLS, handler, connContext, srv.ingestLimits)
+			srv.ingestHTTP, err = startIngestListener(srv.ingestListen, srv.ingestTLS, handler, connContext, srv.ingestLimits, srv.artifactIntake)
 		}
 		if err != nil {
 			srv.undo()

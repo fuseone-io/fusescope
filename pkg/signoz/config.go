@@ -266,6 +266,9 @@ func validateConfig(config Config) error {
 		}
 	}
 
+	if config.NativeArtifacts.Intake.Enabled() && config.RUM.IngestPolicy.TokenFile == "" {
+		return errors.NewInvalidInputf(errors.CodeInvalidInput, "native artifact intake requires the authenticated TLS OpAMP listener")
+	}
 	return nil
 }
 

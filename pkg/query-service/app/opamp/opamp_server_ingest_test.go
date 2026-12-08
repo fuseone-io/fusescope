@@ -27,6 +27,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/fuseone-io/fusescope/pkg/nativeartifact"
 	"github.com/fuseone-io/fusescope/pkg/query-service/app/opamp/ingest"
 	model "github.com/fuseone-io/fusescope/pkg/query-service/app/opamp/model"
 )
@@ -104,9 +105,15 @@ type ingestFixture struct {
 	provider *fakeProvider
 	dialer   *websocket.Dialer
 	ingest   string
+	plain    string
 }
 
 func startIngestFixture(t *testing.T, limits ingestLimits) *ingestFixture {
+	t.Helper()
+	return startIngestFixtureWithArtifact(t, limits, nil)
+}
+
+func startIngestFixtureWithArtifact(t *testing.T, limits ingestLimits, artifact http.Handler) *ingestFixture {
 	t.Helper()
 	certFile, keyFile, pool := selfSigned(t)
 	tlsConfig, err := ingest.ServerTLS(certFile, keyFile, "")
@@ -119,7 +126,9 @@ func startIngestFixture(t *testing.T, limits ingestLimits) *ingestFixture {
 	f.srv = &Server{logger: slog.New(slog.DiscardHandler), agents: &model.Agents{}, agentConfigProvider: f.provider, server: server.New(nil)}
 	f.srv.WithIngest(ingest.NewHub(nil, slog.New(slog.DiscardHandler)), nil, tokens, freeAddr(t), tlsConfig)
 	f.srv.ingestLimits = limits
-	require.NoError(t, f.srv.Start(freeAddr(t)))
+	f.srv.WithArtifactIntake(artifact)
+	f.plain = freeAddr(t)
+	require.NoError(t, f.srv.Start(f.plain))
 	t.Cleanup(f.srv.Stop)
 	f.ingest = f.srv.ingestHTTP.Addr().String()
 	f.dialer = &websocket.Dialer{TLSClientConfig: &tls.Config{RootCAs: pool, ServerName: "localhost", MinVersion: tls.VersionTLS12}, HandshakeTimeout: 5 * time.Second}
@@ -132,6 +141,31 @@ func (f *ingestFixture) dial(authorization string) (*websocket.Conn, *http.Respo
 		header.Set("Authorization", authorization)
 	}
 	return f.dialer.Dial("wss://"+f.ingest+"/v1/opamp", header)
+}
+
+func TestArtifactRouteUsesTLSListener(t *testing.T) {
+	f := startIngestFixtureWithArtifact(t, defaultIngestLimits, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.TLS == nil {
+			http.Error(w, "TLS required", http.StatusBadRequest)
+			return
+		}
+		w.Header().Set("FuseScope-Test-Artifact", "registered")
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	transport := &http.Transport{TLSClientConfig: f.dialer.TLSClientConfig}
+	t.Cleanup(transport.CloseIdleConnections)
+	client := &http.Client{Transport: transport, Timeout: 5 * time.Second}
+	for _, tt := range []struct {
+		endpoint string
+		accept   bool
+	}{{"https://" + f.ingest, true}, {"http://" + f.plain, false}} {
+		r, err := http.NewRequestWithContext(t.Context(), http.MethodPost, tt.endpoint+nativeartifact.IntakePath, nil)
+		require.NoError(t, err)
+		response, err := client.Do(r)
+		require.NoError(t, err)
+		require.NoError(t, response.Body.Close())
+		assert.Equal(t, tt.accept, response.Header.Get("FuseScope-Test-Artifact") == "registered")
+	}
 }
 
 const ingestToken = "ingest-token-aaaaaaaaaaaaaaaaaaaaaaaaaaaa"

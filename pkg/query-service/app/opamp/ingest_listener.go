@@ -12,6 +12,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/fuseone-io/fusescope/pkg/nativeartifact"
 	"github.com/open-telemetry/opamp-go/server"
 )
 
@@ -48,13 +49,16 @@ type ingestListener struct {
 }
 
 // startIngestListener serves handler, opamp-go's, on listen with tlsConfig.
-func startIngestListener(listen string, tlsConfig *tls.Config, handler server.HTTPHandlerFunc, connContext server.ConnContext, limits ingestLimits) (*ingestListener, error) {
+func startIngestListener(listen string, tlsConfig *tls.Config, handler server.HTTPHandlerFunc, connContext server.ConnContext, limits ingestLimits, artifactIntake http.Handler) (*ingestListener, error) {
 	tcp, err := net.Listen("tcp", listen)
 	if err != nil {
 		return nil, err
 	}
 	listener := &limitedListener{Listener: tcp, slots: make(chan struct{}, limits.connections), done: make(chan struct{}), idle: limits.idle, conns: map[*idleConn]struct{}{}}
 	mux := http.NewServeMux()
+	if artifactIntake != nil {
+		mux.Handle(nativeartifact.IntakePath, artifactIntake)
+	}
 	mux.HandleFunc("/v1/opamp", func(w http.ResponseWriter, r *http.Request) {
 		// Ingress collectors use the WebSocket transport, which the hub
 		// needs to push the policy.
